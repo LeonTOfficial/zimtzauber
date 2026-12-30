@@ -1,0 +1,671 @@
+import {Builder} from './builder.js';
+import {example,blank} from './example.js';
+import {validateBlocks} from './freestyle.js';
+let builder;
+import * as T from 'three';
+import {V,pi,initMaterials,recipe,recipes,assembly,buildPlan,items,defaultColors,palette,flavours,dimensions,cfg0,placeAnchor,stroke} from './bakery.js';
+import {Studio} from './studio.js';
+import {ic} from './icons.js';
+import biscuitUrl from './media/biscuit.webp';
+const $=s=>document.querySelector(s),el=id=>document.getElementById(id);
+const canvas=el('world'),stage=el('stage'),panel=el('content'),popup=el('dialog'),row=el('actions');
+const clamp=(v,l,h)=>Math.max(l,Math.min(h,v)),key='Zimtzauber-Haus-1',num=x=>Math.round(x*10000)/10000;
+const viewSmall=()=>matchMedia('(max-width:760px)').matches;
+const names=['Kirschrot','Vanilleweiß','Rosa','Honiggelb','Minzgrün','Himmelblau','Kakao'];
+const pages=[['peppermint','cane','heart','drop','lentil','star','man','flake','pine'],['nonpareil','berry','domino','ivory','cat','bear','pretzel','choco','mallow'],['window','door','wreath','snow','bow','pearl']];
+const sets=[pages.slice(),[1,10,19].map((n,i)=>Array.from({length:i===2?6:9},(_,j)=>'zw'+String(n+j).padStart(2,'0')))];
+pages.push(...sets[1]);
+const labels={pipe:'Zuckerguss',dots:'Tupfen',sprinkles:'Streusel'};
+const allKeys=pages.flat(), snap=()=>JSON.stringify(state);
+let state=example(),mode='intro',tool='select',page=0,choice=0,selected=-1,kind='peppermint',tone=0,amount=100,angle=0,brush='pipe',frost=1,radius=7,studio,frame,toastTimer,history=[],future=[],started=false,local=true,interactive=false;
+let tmp=null,touch=null,drag=null,stamping=false,buildTimer=0,buildFrame=0,previewTimer=0;
+const part=()=>state.parts[selected],making=()=>state.cfg.step>=0;
+const setClick=(id,f)=>el(id).onclick=f;
+const active=(b,on)=>{b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on))};
+function notice(t,d=2100){let a=el('toast');a.textContent=t;a.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>a.hidden=true,d)}
+function hud(){
+ el('undo').disabled=!history.length;el('redo').disabled=!future.length;
+ el('title').firstElementChild.textContent=state.name;
+ document.body.classList.toggle('night',state.cfg.night);
+ let w=el('weather');w.innerHTML=ic(state.cfg.night?'sun':'moon');
+ w.title=state.cfg.night?'Tageslicht einschalten':'Abendlicht einschalten';w.setAttribute('aria-label',w.title);
+ for(let id of ['select','pan','erase'])active(el(id),tool===id);
+ for(let id of ['build','deco','ice'])active(el(id),mode===id);
+ document.body.classList.toggle('guided',making());
+ document.body.classList.toggle('sandbox',!!state.cfg.blocks&&mode==='build');
+ document.body.classList.toggle('isFree',!!state.cfg.blocks);
+ studio.drawing=!!state.cfg.blocks&&mode==='build'&&!document.body.classList.contains('focus');
+ if(!studio.drawing&&builder)builder.layer.innerHTML='';
+ document.body.classList.toggle('intro',mode==='intro');
+}
+function persist(){
+ try{localStorage.setItem(key,snap());local=true}
+ catch{if(local)notice('Lokaler Speicher ist voll. Sichere dein Haus als Datei.',4000);local=false}
+}
+function record(prev){
+ if(!prev||prev===snap())return;
+ history.push(prev);
+ if(history.length>60)history.shift();future=[];persist();hud();
+}
+function travel(from,to){
+ if(!from.length||staging||builder.drag)return;
+ let last=making(),wasFree=!!state.cfg.blocks;to.push(snap());state=JSON.parse(from.pop());selected=-1;
+ if(making())mode='guide';else if(state.cfg.blocks)mode='build';else if(last||mode==='intro')mode='deco';builder.reset();
+ tool='select';rebuild();if(last||making()||wasFree!==!!state.cfg.blocks)home();ui();persist();
+}
+function resetTool(t='select'){
+ if(builder.armed||t!=='select')builder.reset();tool=t;selected=-1;studio.clearPreview();render();ui();
+}
+function home(){
+ studio.reset();
+ if(state.cfg.blocks&&mode==='build'){studio.elev=state.cfg.blocks.length?.55:.83;studio.yaw=state.cfg.blocks.length?.47:.19}
+ if(making()){
+  let st=stepInfo();studio.yaw=st.yaw;studio.elev=st.elev;
+ }
+ render();
+}
+function render(){
+ if(frame)return;frame=requestAnimationFrame(()=>{frame=0;paint()})
+}
+function paint(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(!studio||!w||!h)return;
+ let ratio=Math.min(Math.max(1.38,devicePixelRatio),2,Math.sqrt((studio.mobile?2100000:4000000)/(w*h)));
+ studio.view(w,h,ratio);
+ if(builder?.bench.active){builder.bench.paint();return}
+ studio.render(interactive);
+ el('zoom').textContent=Math.round(studio.zoom*100)+' %';
+ if(making())drawGuide();builder.draw();
+}
+function moving(){
+ interactive=true;clearTimeout(previewTimer);
+ previewTimer=setTimeout(()=>{interactive=false;render()},145);
+ render()
+}
+function rebuild(){
+ clearTimeout(buildTimer);cancelAnimationFrame(buildFrame);buildFrame=0;
+ studio.build(state);hud();render();
+}
+function zoom(v){studio.zoom=clamp(v,.63,2.85);moving()}
+function startFree(sample=false){
+ if(staging)return;el('toast').hidden=true;
+ let prev=snap();state=sample?example():blank();mode='build';
+ selected=-1;tool='select';page=0;kind='peppermint';tone=0;angle=0;amount=100;thumbScroll=0;
+ builder.reset(sample?null:'wall');popup.close();rebuild();home();ui();panel.scrollTop=0;record(prev);persist();
+}
+function start(i,assemble){
+ if(staging)return;
+ builder.reset();
+ let prev=snap();let preserve=mode==='intro'?state.cfg.night:null;state=assemble?assembly(i):recipe(i);if(preserve!==null&&!assemble)state.cfg.night=preserve;mode=assemble?'guide':i===4?'build':'deco';choice=i;
+ tool='select';selected=-1;page=0;kind='peppermint';tone=0;angle=0;amount=100;thumbScroll=0;popup.close();rebuild();home();ui();record(prev);persist();
+}
+function templates(){
+ modal('Vorlagen','<div id="templatesGrid">'+[0,3,1,2].map(i=>'<button data-rec="'+i+'"><img src="thumbs/template'+i+'.png" alt="">'+recipes[i]+'</button>').join('')+'<button data-rec="4">'+ic('plus')+'Frei bauen · Leeres Brett</button></div><button id="sampleLink" class="pill">'+ic('edit',18)+'Honighäuschen umbauen</button><p>Du kannst den Wechsel rückgängig machen.</p>');
+ setClick('sampleLink',()=>startFree(true));
+ $('#templatesGrid').onclick=e=>{
+  let b=e.target.closest('button');if(!b)return;let i=Number(b.dataset.rec);
+  if(i===4)return startFree();
+  modal(recipes[i],'<img class="demo" alt="" src="thumbs/template'+i+'.png"><button id="newKit" class="pill primary">'+ic('icing')+'Von Grund auf bauen</button><button id="newStyle" class="pill">'+ic('candy')+'Verzierte Vorlage öffnen</button>');
+  setClick('newKit',()=>start(i,true));setClick('newStyle',()=>start(i,false));
+ }
+}
+function modal(title,html){
+ el('modal').innerHTML='<h2 id="modalHeading">'+title+'</h2>'+html;
+ if(!popup.open)popup.showModal();
+}
+function colorControl(col){
+ return '<div class="field"><strong>Farbe</strong><div class="colors">'+palette.map((c,i)=>'<button aria-label="'+names[i]+'" title="'+names[i]+'" class="color '+(i===1?'light ':'')+(col===i?'active':'')+'" data-col="'+i+'" style="--c:'+c+'" aria-pressed="'+(col===i)+'">'+(col===i?ic('check',16):'')+'</button>').join('')+'</div></div>'
+}
+function range(id,label,v,min,max,step,suffix){
+ let pos=100*(v-min)/(max-min);
+ return '<div class="field"><div class="row"><label for="'+id+'">'+label+'</label><output for="'+id+'">'+Math.round(v)+suffix+'</output></div><input id="'+id+'" data-unit="'+suffix+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'" style="--pos:'+pos+'%"></div>';
+}
+function setRange(e){
+ let input=e.target,v=input.valueAsNumber;
+ input.style.setProperty('--pos',(v-input.min)/(input.max-input.min)*100+'%');input.previousElementSibling.lastElementChild.textContent=Math.round(v)+input.dataset.unit;
+ return v;
+}
+function intro(){
+ if(!state.cfg.blocks)return guidedChooser();
+ panel.innerHTML='<div class="welcome"><div class="eyebrow">Deine Backstube</div><h2>Frei bauen</h2><p>Zeichne Wände aufs Brett, forme Giebel und setze dein eigenes Dach darauf.</p></div><button id="emptyStart" class="pill primary">'+ic('plus',22)+'Mit leerem Brett starten</button><button id="editSample" class="pill soft">'+ic('edit',18)+'Dieses Haus umbauen</button><div class="introDivider"></div><div class="headrow introAlt"><h3>Mit Anleitung</h3></div><p class="introSmall">Wähle einen Bausatz und klebe die Teile Schritt für Schritt zusammen.</p><div class="houses introPlans">'+[3,0,1,2].map(i=>'<button class="piece" data-house="'+i+'"><img draggable="false" alt="" src="thumbs/template'+i+'.png"><span>'+recipes[i]+'</span></button>').join('')+'</div>';
+ OnIntro();
+}
+function OnIntro(){
+ setClick('emptyStart',()=>startFree());
+ setClick('editSample',()=>startFree(true));
+ document.querySelectorAll('[data-house]').forEach(b=>b.onclick=()=>{choice=+b.dataset.house;state=recipe(choice);rebuild();home();guidedChooser()});
+}
+function guidedChooser(){
+ panel.innerHTML='<button id="guidedBack">'+ic('previous',16)+'Frei bauen</button><div class="introHead"><h2>Dein Lebkuchenhaus</h2><p>Wähle einen Bausatz und setze die Teile mit Zuckerguss zusammen.</p></div><div class="houses">'+[0,3,1,2].map(i=>'<button class="piece '+(i===choice?'active':'')+'" data-house="'+i+'" aria-pressed="'+(i===choice)+'"><img draggable="false" alt="" src="thumbs/template'+i+'.png"><span>'+recipes[i]+'</span></button>').join('')+'</div><div class="kitSummary"><span>'+ic('house',19)+(choice===3?'5 Bauteile':'7 Bauteile')+'</span><span>'+ic('candy',19)+'48 Dekorationen</span></div><button id="begin" class="pill primary">'+ic('icing',22)+'Selber bauen</button><button class="pill" id="skip">'+ic('sparkle',19)+'Vorlage verzieren</button>';
+ document.querySelectorAll('[data-house]').forEach(b=>b.onclick=()=>{
+  choice=+b.dataset.house;state=recipe(choice);rebuild();home();guidedChooser();
+ });
+ setClick('guidedBack',()=>{state=example();rebuild();home();intro()});
+ setClick('begin',()=>start(choice,true));
+ setClick('skip',()=>start(choice,false));
+}
+function deco(){
+ const category=page>=3?1:0;
+ const keyList=viewSmall()?sets[category].flat():pages[page];
+ const title=['Dekoration','Naschwerk','Details','Süßigkeiten','Figuren & Deko','Gebäck'][page];
+ const disabledColors=kind.startsWith('zw')||['pine','snow','window','door','wreath'].includes(kind);
+ panel.innerHTML='<div class="headrow"><h2>'+(viewSmall()?'Dekoration':title)+'</h2><div class="pages"><button aria-label="Vorige Seite" id="prev">'+ic('previous')+'</button>'+(page%3+1)+' / 3<button aria-label="Nächste Seite" id="next">'+ic('next')+'</button></div><span class="scrollHint">Wischen '+ic('next',14)+'</span></div><div class="segments families" aria-label="Dekoset"><button data-set="0" aria-pressed="'+(!category)+'">Klassisch</button><button data-set="1" aria-pressed="'+!!category+'">'+ic('candy',16)+'Zimtwerk</button></div><div id="grid">'+keyList.map(k=>'<button class="piece '+(kind===k&&tool==="select"?"active":"")+'" title="'+items[k][0]+'" data-kind="'+k+'" aria-pressed="'+(kind===k)+'"><img draggable="false" alt="" src="thumbs/'+k+'.png"><span>'+items[k][0]+'</span></button>').join('')+'</div><div class="settings">'+(disabledColors?'':colorControl(tone))+range('size','Größe',amount,35,220,1,' %')+'</div><p class="hint">'+ic('pointer')+'Klicken zum Platzieren, ziehen zum Drehen.</p>';
+ panel.querySelectorAll('[data-set]').forEach(o=>o.onclick=()=>{thumbScroll=0;choose(sets[+o.dataset.set][0][0]);panel.scrollTop=0;});
+ setClick('prev',()=>{page=category*3+(page+2)%3;ui()});setClick('next',()=>{page=category*3+(page+1)%3;ui()});
+ document.querySelectorAll('[data-kind]').forEach(b=>{
+  b.addEventListener('pointerdown',e=>gridStart(b,e));b.onclick=()=>{if(!stamping)choose(b.dataset.kind)}
+ });
+ if(viewSmall()){let sc=el('grid');sc.scrollLeft=thumbScroll;sc.onscroll=()=>thumbScroll=sc.scrollLeft}
+ bindControls();
+}
+let thumbScroll=0;
+function choose(k){
+ selected=-1;kind=k;page=pages.findIndex(p=>p.includes(k));angle=0;tone=defaultColors[kind];amount=100;resetTool();
+}
+function ice(){
+ let icons=['<path d="M5 26 Q13 -1 27 21 T55 11" stroke="#fffdf3" stroke-width="8" fill="none" stroke-linecap="round"/>',Array.from({length:5},(_,i)=>'<circle cx="'+(6+i*12)+'" cy="'+(22+7*Math.cos(i*1.36))+'" r="5.6" fill="#fffdf3"/>').join(''),Array.from({length:18},(_,i)=>'<rect x="-4" y="-2" width="8" height="4" rx="2" fill="'+palette[i%6]+'" transform="translate('+(6+(i*19)%49)+' '+(9+(i*13)%26)+') rotate('+(i*23)+')"/>').join('')];
+ panel.innerHTML='<div class="headrow"><h2>Glasur</h2></div><div class="choices">'+Object.entries(labels).map(([k,l],i)=>'<button data-brush="'+k+'" class="mode '+(k===brush?'active':'')+'"><svg viewBox="0 0 60 42">'+icons[i]+'</svg>'+l+'</button>').join('')+'</div><div class="settings">'+(brush!=='sprinkles'?colorControl(frost):'')+range('width','Stärke',radius,2,18,1,' mm')+'</div><div class="extra"><h3>Mit dem Spritzbeutel</h3><p class="note">Ziehe über eine Wand, das Dach oder die Bodenplatte. Für einen Punkt genügt ein Tipp. Ziehe neben dem Brett, um das Haus zu drehen.</p><button id="rotateView" class="pill">'+ic('spin')+'Ansicht drehen</button></div>';
+ document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brush=b.dataset.brush;resetTool()});
+ setClick('rotateView',()=>{studio.yaw+=pi/2;render()});bindControls();
+}
+function bindControls(){
+ panel.querySelectorAll('.color').forEach(b=>b.onclick=()=>{
+  let prev=snap();const color=+b.dataset.col;
+  if(mode==='deco')tone=color;else frost=color;
+  if(part()){part().color=color;studio.update(part(),selected);record(prev)}
+  studio.clearPreview();tool='select';ui();render();
+ });
+ let r=panel.querySelector('input[type=range]');
+ r.oninput=e=>{
+  tmp??=snap();
+  if(mode==='deco')amount=setRange(e);else radius=setRange(e);
+  if(part()){part().size=num(mode==='deco'?items[kind][1]*amount/100:radius/100);studio.update(part(),selected);moving()}
+ };
+ r.onchange=()=>{record(tmp);tmp=null};
+}
+function build(){
+ if(state.cfg.blocks){builder.show();return}
+ const c=state.cfg;
+ let toggles={walls:'Wände',roof:'Dach',door:'Tür',windows:'Fenster',chimney:'Schornstein',trim:'Wandglasur',icing:'Dachglasur',garden:'Garten'};
+ if(c.aframe)delete toggles.chimney;
+ panel.innerHTML='<div class="headrow"><h2>Hausform</h2><button class="mini" id="kitAgain">'+ic('icing',16)+'Bausatz</button></div><div class="fields">'+range('w','Breite',c.w*100,258,397,1,' mm')+range('d','Tiefe',c.d*100,230,363,1,' mm')+(c.aframe?'':range('h','Wandhöhe',c.h*100,155,255,1,' mm'))+range('r','Dachhöhe',c.r*100,c.aframe?205:115,c.aframe?363:233,1,' mm')+'</div><div class="extra"><p class="groupTitle">Lebkuchen</p><div class="choices">'+flavours.map((f,i)=>'<button data-flavor="'+i+'" class="choice '+(c.flavor===i?'active':'')+'"><i></i>'+f+'</button>').join('')+'</div></div><div class="extra"><p class="groupTitle">Bauteile & Extras</p><div class="switches">'+Object.keys(toggles).map(k=>'<button role="switch" aria-checked="'+c[k]+'" class="switch '+(c[k]?'on':'')+'" data-setting="'+k+'" '+((!c.walls&&!['walls','garden'].includes(k))||(!c.roof&&['chimney','icing'].includes(k))?'disabled':'')+'>'+toggles[k]+'</button>').join('')+'</div></div>';
+ panel.querySelector('.choices').style.setProperty('--swatch','url('+biscuitUrl+')');
+ setClick('kitAgain',templates);
+ panel.querySelectorAll('[data-setting],[data-flavor]').forEach(b=>b.onclick=()=>{
+  let prev=snap(),key=b.dataset.setting;if(key)c[key]=!c[key];else c.flavor=Number(b.dataset.flavor);record(prev);rebuild();ui();
+ });
+ panel.querySelectorAll('input').forEach(r=>{
+  r.oninput=e=>{tmp??=snap();c[r.id]=setRange(e)/100;clearTimeout(buildTimer);buildTimer=setTimeout(rebuild,92)};
+  r.onchange=()=>{record(tmp);tmp=null;rebuild()};
+ });
+}
+function selectionUI(){
+ let p=part();row.hidden=!p;
+ if(!p)return;
+ row.innerHTML='<b>'+(p.pts?labels[p.type]:items[p.type][0])+'</b><span class="divider"></span>'+(p.pts?'':'<button id="turn" aria-label="Drehen" title="15° drehen (R)">'+ic('rotate',18)+'</button><button id="clone" aria-label="Duplizieren" title="Duplizieren">'+ic('copy',18)+'</button>')+'<button id="remove" aria-label="Entfernen" title="Entfernen">'+ic('trash',19)+'</button><button id="done" aria-label="Auswahl aufheben">'+ic('check')+'</button>';
+ if(!p.pts){setClick('turn',rotate);setClick('clone',duplicate)}
+ setClick('remove',()=>remove(selected));setClick('done',()=>resetTool());
+}
+function ui(){
+ if(builder?.bench.active){builder.bench.show();return}
+ const old=panel.scrollTop;hud();selectionUI();
+ if(making())guideUI();else {clearGuide();({intro,build,deco,ice})[mode]()}
+ panel.scrollTop=old;
+}
+// The assembly guide is projected from the actual contact edges of each biscuit.
+import {panelPiece} from './bakery.js';
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+svg.id='guide';stage.insertBefore(svg,canvas.nextSibling);
+const bag=document.createElement('div');bag.id='bag';bag.hidden=true;stage.appendChild(bag);
+bag.innerHTML='<svg viewBox="0 0 90 140" width="79" height="123"><defs><linearGradient id="milk" x1="0" x2="1"><stop stop-color="#bba890"/><stop offset=".23" stop-color="#f8ebd9"/><stop offset=".54" stop-color="white"/><stop offset="1" stop-color="#d2c4ac"/></linearGradient><linearGradient id="metal"><stop stop-color="#644f45"/><stop offset=".45" stop-color="white"/><stop offset=".68" stop-color="#98908d"/><stop offset="1" stop-color="#4f4747"/></linearGradient></defs><path d="M37 24 24 4 43 7 62 1 54 24 Q91 30 63 84 L51 113H39L27 85 Q-1 35 37 24" fill="url(#milk)"/><path d="M35 21Q45 18 55 21L54 28H36Z" fill="#be3426"/><path d="M37 107H53L48 137H42Z" fill="url(#metal)"/><path d="M42 69Q29 62 33 55Q37 50 45 57Q52 49 57 56Q61 63 45 72Z" fill="#c43932"/></svg>';
+const cells=48;
+const wet=new T.InstancedMesh(new T.SphereGeometry(1,14,10),new T.MeshStandardMaterial({color:0xfff8ec,roughness:.31}),cells*3);
+wet.frustumCulled=false;wet.castShadow=false;wet.receiveShadow=true;wet.count=0;
+function freshIcing(){
+ let n=0;
+ if(making()){
+  const pose=new T.Object3D();
+  stepInfo().lines.forEach(([a,b],i)=>{
+   const start=V(...a),end=V(...b);
+   const length=start.distanceTo(end)/cells;
+   pose.quaternion.setFromUnitVectors(V(0,0,1),end.clone().sub(start).normalize());
+   state.glue[i]?.forEach((filled,k)=>{
+    if(!filled)return;
+    let r=.092+.004*Math.sin(k*1.6);
+    pose.position.lerpVectors(start,end,(k+.5)/cells);pose.position.y+=.152;
+    pose.scale.set(r,r,length+.055);pose.updateMatrix();wet.setMatrixAt(n++,pose.matrix);
+   })
+  })
+ }
+ wet.count=n;wet.instanceMatrix.needsUpdate=true;render();
+}
+
+const stepInfo=()=>buildPlan(studio.ds)[state.cfg.step];
+let guideLines=[],placement=null,placementAt=-1,guidePos=null,autoRAF=0,staging=false;
+function clearGuide(){
+ wet.count=0;svg.innerHTML='';bag.hidden=true;guideLines=[];guidePos=null;
+ cancelAnimationFrame(autoRAF);autoRAF=0;
+ if(placement){
+  studio.scene.remove(placement);
+  placement.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose()}});
+  placement=null;placementAt=-1;
+ }
+}
+function coverage(){
+ const st=stepInfo();if(!st.lines.length)return 1;
+ return st.lines.reduce((a,line,i)=>a+(state.glue?.[i]||[]).filter(Boolean).length,0)/(cells*st.lines.length);
+}
+function guideUI(){
+ clearGuide();const arr=buildPlan(studio.ds),idx=state.cfg.step,st=arr[idx];
+ if(!state.glue)state.glue=[];
+ st.lines.forEach((v,i)=>{if(!state.glue[i])state.glue[i]=Array(cells).fill(0)});
+ panel.innerHTML='<div class="guideHead"><div class="eyebrow">Schritt '+(idx+1)+' von '+arr.length+'</div><h2>'+st.label+'</h2><p id="stepText"></p></div><div id="stepMeter"><div class="row"><strong>Zuckerguss</strong><output id="meterText"></output></div><div class="meter"><div></div></div></div><button id="place" class="pill primary"></button><button id="assist" class="pill">'+ic('icing')+'Mit Spritzhilfe</button><div class="extra kitList"><h3>Bausatz</h3>'+arr.map((t,i)=>'<div class="pieceRow '+(i<idx?'complete':i===idx?'current':'')+'"><span>'+(i<idx?ic('check',15):i+1)+'</span>'+t.label+'</div>').join('')+'</div>';
+ setClick('place',placePiece);setClick('assist',assist);
+ syncGuide();render();
+}
+function syncGuide(){
+ if(!making())return;
+ freshIcing();
+ let n=coverage(),step=stepInfo();let ok=n>=1;
+ el('meterText').textContent=Math.floor(n*100)+' %';
+ $('.meter div').style.width=n*100+'%';
+ el('stepMeter').hidden=!step.lines.length;
+ el('place').disabled=!ok||staging;el('place').innerHTML=ic('plus')+(step.id==='base'?'Bodenplatte auflegen':'Bauteil einsetzen');
+ el('stepText').textContent=ok?(step.id==='base'?'Beginne mit der Bodenplatte aus Lebkuchen. Tippe auf die Platte, um sie aufzulegen.':'Die Klebekanten sind bereit. Tippe auf das schwebende Bauteil, um es einzusetzen.'):'Ziehe den Spritzbeutel entlang der gestrichelten Linie. Du kannst jederzeit absetzen.';
+ el('assist').hidden=ok;el('assist').disabled=!!autoRAF;
+ if(!ok||placement)return;
+ placement=panelPiece(studio.ds,step.id);
+ placement.traverse(m=>{if(m.isMesh){
+  m.material=m.material.clone();m.material.opacity=.83;m.material.transparent=true;m.castShadow=false;
+ }});
+ placement.position.y=step.id==='base'?.34:.53;
+ if(step.id.startsWith('roof'))placement.position.x=step.id==='roofR'?.42:-.42;
+ placementAt=state.cfg.step;studio.scene.add(placement);
+ bag.hidden=true;render();
+}
+function project(v){
+ let pt=V(...v);pt.y+=.14;pt.project(studio.camera);
+ return [(pt.x+1)*stage.clientWidth*.5,(1-pt.y)*stage.clientHeight*.5];
+}
+const lerp2=([x,y],[xx,yy],t)=>[x+(xx-x)*t,y+(yy-y)*t];
+function drawGuide(){
+ if(!making()||!el('meterText'))return;
+ const st=stepInfo();
+ let paths=[],curves=[];
+ guideLines=st.lines.map(([a,b])=>[project(a),project(b)]);
+ guideLines.forEach(([a,b],i)=>{
+  let arr=state.glue[i];if(!arr)return;
+  let first=-1;
+  for(let j=0;j<=cells;j++){
+   if(j<cells&&!arr[j]&&first<0)first=j;
+   if((j===cells||arr[j])&&first>=0){
+    let seg='M'+lerp2(a,b,first/cells).join(' ')+' L'+lerp2(a,b,j/cells).join(' ');
+    paths.push('<path d="'+seg+'" stroke="#773b20" opacity=".8" stroke-width="8"/><path d="'+seg+'" stroke="#fff5cb" stroke-width="4" stroke-dasharray="6 9"/>');
+    first=-1;
+   }
+  }
+ });
+ if(st.lines.length&&coverage()<1){
+  let i=state.glue.findIndex(a=>a.includes(0));
+  if(i>=0&&guideLines[i]){
+   let point=lerp2(...guideLines[i],(state.glue[i].indexOf(0)+.5)/cells);
+   if(!drag&&!autoRAF)curves.push('<circle cx="'+point[0]+'" cy="'+point[1]+'" r="9" stroke="#fffdf6" stroke-width="3" fill="#c53326"/>');
+   bag.hidden=false;moveBag(guidePos||point);
+  }
+ }else bag.hidden=true;
+ svg.innerHTML='<g stroke-linecap="round" fill="none">'+paths.join('')+curves.join('')+'</g>';
+}
+function moveBag([x,y]){bag.style.left=x+'px';bag.style.top=y+'px'}
+function gluePoint(x,y){
+ let nearest=null,dist=Infinity;
+ for(let [i,[a,b]] of guideLines.entries()){
+  let u=b[0]-a[0],v=b[1]-a[1],t=clamp(((x-a[0])*u+(y-a[1])*v)/(u*u+v*v+.001),0,1);
+  let pt=lerp2(a,b,t),l=Math.hypot(x-pt[0],y-pt[1]);
+  if(l<dist){dist=l;nearest={i,t,pt,dist}}
+ }
+ return nearest;
+}
+function fillGlue(x,y){
+ let q=gluePoint(x,y);
+ if(!q||q.dist>46||coverage()>=1)return;
+ let a=state.glue[q.i],k=Math.min(cells-1,Math.floor(q.t*cells)),last=drag.last;
+ let l=last&&last.i===q.i&&Math.abs(k-last.k)<46?last.k:k;
+ for(let j=Math.max(0,Math.min(l,k)-2);j<=Math.min(cells-1,Math.max(l,k)+2);j++)a[j]=1;
+ if(last&&last.i!==q.i){
+  const first=state.glue[last.i];
+  if(last.k>cells-10&&k<10){first.fill(1,last.k);a.fill(1,0,k+1)}
+  if(last.k<10&&k>cells-10){first.fill(1,0,last.k+1);a.fill(1,k)}
+ }
+ for(const line of state.glue)if(line.filter(Boolean).length>=cells-8)line.fill(1);
+ drag.last={i:q.i,k};guidePos=q.pt;drawGuide();syncGuide();
+}
+function assist(){
+ if(autoRAF||!making()||coverage()>=1)return;
+ let prev=snap(),t0=performance.now(),n=state.glue.length*cells;
+ function run(t){
+  if(!making())return;
+  let end=Math.min(n,Math.ceil((t-t0)*.087));
+  for(let k=0;k<end;k++)state.glue[Math.floor(k/cells)][k%cells]=1;
+  let i=Math.min(state.glue.length-1,Math.floor(end/cells));
+  if(guideLines[i])guidePos=lerp2(...guideLines[i],end===n?1:(end%cells)/cells);
+  if(end<n)autoRAF=requestAnimationFrame(run);
+  else{autoRAF=0;record(prev)}
+  drawGuide();syncGuide();
+ }
+ autoRAF=requestAnimationFrame(run);
+}
+function placePiece(){
+ if(!making()||coverage()<1||staging||!placement)return;
+ const prev=snap(),origin=placement.position.clone(),t0=performance.now(),step=state.cfg.step;
+ staging=true;el('place').disabled=true;
+ function tick(now){
+  if(!placement||!making()||step!==state.cfg.step){staging=false;return}
+  let u=Math.min(1,(now-t0)/300);
+  placement.position.copy(origin).multiplyScalar((1-u)**2);render();
+  if(u<1){requestAnimationFrame(tick);return}
+  staging=false;clearGuide();state.cfg.step++;state.glue=[];
+  if(state.cfg.step===buildPlan(studio.ds).length){
+   state.cfg.step=-1;mode='deco';page=1;thumbScroll=viewSmall()?Math.round((Math.min(103,Math.max(79,innerWidth*.21))+7)*9):0;kind='nonpareil';tone=6;amount=100;angle=0;
+   notice('Das Haus steht! Jetzt kannst du es verzieren.',3200);
+  }
+  rebuild();home();ui();record(prev);
+ }
+ requestAnimationFrame(tick);
+}
+function choosePlaced(i){
+ selected=i;let p=part();if(!p)return;
+ tool='select';
+ if(p.pts){mode='ice';brush=p.type;frost=p.color;radius=Math.round(p.size*100)}
+ else{mode='deco';kind=p.type;tone=p.color;amount=Math.round(p.size/items[kind][1]*100);angle=p.rot;page=pages.findIndex(v=>v.includes(kind))}
+ ui();
+}
+function rotate(){
+ if(mode!=='deco')return;
+ angle=(angle+15)%360;
+ if(part()){
+  let prev=snap();part().rot=angle;studio.update(part(),selected);record(prev);render();
+ }else notice('Drehung '+angle+'°',900);
+}
+function remove(i){
+ if(i<0){notice('Feste Bauteile kannst du unter „Bauen“ ausblenden.');return}
+ let prev=snap();state.parts.splice(i,1);studio.populate(state.parts);selected=-1;ui();record(prev);render();
+}
+function checkLimit(){if(state.parts.length>=360){notice('Auf deinem Haus ist Platz für 360 Verzierungen.');return false}return true}
+function duplicate(){
+ if(!part()||!checkLimit())return;
+ let prev=snap(),p={...part()};p.x+=p.x>0?-.19:.19;
+ state.parts.push(p);studio.update(p,state.parts.length-1);choosePlaced(state.parts.length-1);record(prev);render()
+}
+function placeable(a){return {...a,type:kind,color:tone,rot:angle,size:num(items[kind][1]*amount/100)}}
+function stamp(a){
+ if(!a||!checkLimit())return;
+ let prev=snap(),p=placeable(a);state.parts.push(p);selected=-1;
+ studio.clearPreview();studio.update(p,state.parts.length-1);record(prev);selectionUI();render();
+ let pt=placeAnchor(studio.ds,p.s,p.x,p.y).project(studio.camera);
+ sparkle((pt.x+1)*stage.clientWidth*.5,(1-pt.y)*stage.clientHeight*.5);
+}
+function sparkle(x,y){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<6;i++){
+  let node=document.createElement('span');node.className='starburst';
+  node.style.left=x+'px';node.style.top=y+'px';stage.appendChild(node);
+  let u=i*pi/3+.26;
+  node.animate([{transform:'scale(0)',opacity:0},{opacity:1,offset:.24},{transform:'translate('+Math.sin(u)*48+'px,'+Math.cos(u)*48+'px) rotate(110deg) scale(1.3)',opacity:0}],{duration:480,easing:'ease-out'}).onfinish=()=>node.remove()
+ }
+}
+function coords(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function pick(x,y,parts=true){return studio.pick(x/stage.clientWidth,y/stage.clientHeight,parts)}
+function gridStart(b,e){
+ if(e.button||e.pointerType==='touch')return;
+ let ox=e.clientX,oy=e.clientY;
+ function move(v){
+  if(!stamping&&Math.hypot(v.clientX-ox,v.clientY-oy)<7)return;
+  if(!stamping){stamping=true;choose(b.dataset.kind)}
+  let [x,y]=coords(v),a=pick(x,y,false).hit;
+  if(a)studio.preview(placeable(a));else studio.clearPreview();render();
+ }
+ function up(v){
+  window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+  if(stamping){
+   const [x,y]=coords(v);
+   if(v.type==='pointerup'&&x>=0&&x<stage.clientWidth&&y>=0&&y<stage.clientHeight)stamp(pick(x,y,false).hit);
+   studio.clearPreview();render();setTimeout(()=>stamping=false,5);
+  }
+ }
+ window.addEventListener('pointermove',move);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+const pointers=new Map();
+const separation=()=>{let [a,b]=Array.from(pointers.values());return Math.hypot(a[0]-b[0],a[1]-b[1])};
+function begin(e){
+ if(!started||staging||stamping||builder.bench.active)return;
+ canvas.setPointerCapture(e.pointerId);let [x,y]=coords(e);pointers.set(e.pointerId,[x,y]);
+ if(pointers.size>1){
+  if(builder.drag)builder.end(x,y,true);
+  if(drag?.type==='pipe'){state=JSON.parse(drag.before);studio.populate(state.parts);render()}
+  if(drag?.type==='glue'||drag?.type==='piece')record(drag.before);
+  drag=null;touch={span:separation(),zoom:studio.zoom};return;
+ }
+ if(document.body.classList.contains('focus'))tool='select';
+ studio.clearPreview();
+ let {hit,id}=making()||mode==='intro'?{hit:null,id:-1}:pick(x,y);
+ drag={x,y,px:x,py:y,id,hit,type:'orbit',moved:false,button:e.button};
+ if(e.button===2||tool==='pan'||e.shiftKey)drag.type='pan';
+ else if(making()){
+  if(coverage()<1&&!autoRAF&&gluePoint(x,y)?.dist<41){drag.type='glue';drag.before=snap();fillGlue(x,y)}
+ }else if(mode!=='intro'&&!document.body.classList.contains('focus')){
+  if(builder.editing&&!e.altKey){
+   if(builder.begin(x,y,hit,tool==='erase')){drag=null;return}
+  }
+  else if(tool==='erase')drag.type='erase';
+  else if(mode==='ice'&&hit&&!e.altKey&&!(id>=0&&state.parts[id].pts)){
+   if(!checkLimit())return;
+   selected=-1;selectionUI();
+   drag.type='pipe';drag.before=snap();
+   const p={s:hit.s,color:frost,size:radius/100,type:brush,pts:[[hit.x,hit.y]]};
+   state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
+  }else if(id>=0&&!state.parts[id].pts&&!e.altKey&&mode!=='build'){
+   drag.type='piece';drag.before=snap();
+  }
+ }
+ render();
+}
+function move(e){
+ if(!started||staging||stamping||builder.bench.active)return;
+ let [x,y]=coords(e);
+ if(pointers.has(e.pointerId))pointers.set(e.pointerId,[x,y]);
+ if(touch&&pointers.size>=2){zoom(touch.zoom*separation()/Math.max(1,touch.span));return}
+ if(builder.drag){builder.move(x,y);return}
+ if(!drag){
+  if(e.pointerType==='touch')return;
+  if(making()){canvas.style.cursor=coverage()>=1?'pointer':gluePoint(x,y)?.dist<41?'crosshair':'grab';return}
+  if(mode==='intro'||tool==='pan'||document.body.classList.contains('focus')){canvas.style.cursor='grab';return}
+  let {hit,id}=pick(x,y);
+  if(builder.editing){canvas.style.cursor=builder.cursor(x,y,hit);return}
+  if(tool==='select'&&mode==='deco'&&hit&&id===-1&&selected===-1){studio.preview(placeable(hit));moving()}
+  else if(studio.clearPreview())render();
+  canvas.style.cursor=tool==='erase'?'crosshair':id>=0?'pointer':hit&&mode!=='build'?'crosshair':'grab';return;
+ }
+ const g=drag,dx=x-g.px,dy=y-g.py;
+ if(Math.hypot(x-g.x,y-g.y)>4)g.moved=true;
+ if(g.type==='glue'){fillGlue(x,y);return}
+ if(!g.moved)return;
+ if(g.type==='orbit'){
+  studio.yaw-=dx*.009;studio.elev=clamp(studio.elev+dy*.006,.07,1.49);
+ }else if(g.type==='pan'){
+  let k=studio.span/stage.clientHeight;
+  studio.pan.addScaledVector(V(1,0,0).applyQuaternion(studio.camera.quaternion),-dx*k).addScaledVector(V(0,1,0).applyQuaternion(studio.camera.quaternion),dy*k).clampLength(0,2.95);
+ }else if(g.type==='piece'){
+  let a=pick(x,y,false).hit;
+  if(a){let p=state.parts[g.id];Object.assign(p,a);studio.update(p,g.id)}
+ }else if(g.type==='pipe'){
+  let a=pick(x,y,false).hit,p=state.parts[g.i];
+  if(a&&p&&a.s===p.s&&p.pts.length<420){
+   let last=p.pts.at(-1),d=Math.hypot(last[0]-a.x,last[1]-a.y);
+   if(d>.009){p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i)}
+  }
+ }
+ g.px=x;g.py=y;moving();
+}
+function fillGlueEnd(g,e){
+ if(!making()||autoRAF||coverage()>=1)return;
+ drag=g;fillGlue(...coords(e));drag=null;
+}
+function end(e){
+ pointers.delete(e.pointerId);
+ if(pointers.size<2)touch=null;
+ if(builder.drag){builder.end(...coords(e),e.type==='pointercancel');return}
+ const g=drag;drag=null;
+ if(!g)return;
+ if(e.type==='pointercancel'){
+  if(g.before){state=JSON.parse(g.before);rebuild();ui()}
+  return
+ }
+ const free=document.body.classList.contains('focus');
+ if(g.type==='glue'){fillGlueEnd(g,e);guidePos=null;record(g.before);drawGuide()}
+ else if(g.type==='pipe'){record(g.before)}
+ else if(g.type==='piece'){record(g.before);choosePlaced(g.id)}
+ else if(!g.moved&&g.button===0&&!free){
+  if(making()){
+   if(coverage()>=1)placePiece();
+   else if(!autoRAF)notice('Ziehe über die gestrichelte Linie.');
+  }else if(mode!=='intro'&&g.type!=='pan'){
+   if(builder.editing){if(builder.current)builder.select(null)}
+   else if(g.type==='erase')remove(g.id);
+   else if(g.id>=0)choosePlaced(g.id);
+   else if(selected>=0)resetTool();
+   else if(g.hit&&mode==='deco')stamp(g.hit);
+  }
+ }
+ render();
+}
+function freeView(){
+ let f=document.body.classList.toggle('focus');
+ el('expand').innerHTML=ic(f?'shrink':'expand');el('expand').title=f?'Zurück zum Bearbeiten':'Freie Ansicht';
+ if(f){selected=-1;tool='select';studio.clearPreview()}
+ ui();render();
+}
+function installInputs(){
+ canvas.onpointerdown=begin;canvas.onpointermove=move;canvas.onpointerup=canvas.onpointercancel=end;
+ canvas.oncontextmenu=e=>e.preventDefault();
+ canvas.onpointerleave=()=>{if(studio.clearPreview())render()};
+ canvas.addEventListener('wheel',e=>{e.preventDefault();if(builder.bench.active)return;zoom(studio.zoom*Math.exp(-clamp(e.deltaY,-150,150)*.00165))},{passive:false});
+ for(let id of ['select','pan','erase'])setClick(id,()=>resetTool(id));
+ for(let id of ['build','deco','ice'])setClick(id,()=>{mode=id;selected=-1;panel.scrollTop=0;builder.reset();resetTool();render()});
+ setClick('undo',()=>travel(history,future));setClick('redo',()=>travel(future,history));
+ setClick('templates',templates);
+ setClick('directFree',()=>startFree(false));
+
+ setClick('fit',home);setClick('zoom',()=>zoom(1));
+ setClick('smaller',()=>zoom(studio.zoom-.1));setClick('larger',()=>zoom(studio.zoom+.1));setClick('expand',freeView);
+ setClick('weather',()=>{if(staging)return;let prev=snap();state.cfg.night=!state.cfg.night;rebuild();if(mode!=='intro')record(prev);if(making())ui()});
+ setClick('close',()=>popup.close());
+ popup.addEventListener('click',e=>{if(e.target===popup&&(e.clientX<popup.getBoundingClientRect().left||e.clientX>popup.getBoundingClientRect().right||e.clientY<popup.getBoundingClientRect().top||e.clientY>popup.getBoundingClientRect().bottom))popup.close()});
+ document.addEventListener('keydown',e=>{
+  if(builder.bench.active){if(e.key==="Escape")builder.bench.leave(false);return}
+  if(popup.open||!started||drag||builder.drag||staging||(e.target.tagName==='INPUT'&&e.key.startsWith('Arrow')))return;
+  let k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;
+  if(mod){
+   if(['z','y','s'].includes(k)){e.preventDefault();el(k==='s'?'save':k==='y'||e.shiftKey?'redo':'undo').click()}
+   return
+  }
+  if(k==='escape'){
+   if(document.body.classList.contains('focus'))freeView();else {builder.reset();resetTool()}
+  }else if(k==='0')home();
+  else if(k==='+'||k==='=')zoom(studio.zoom+.1);
+  else if(k==='-')zoom(studio.zoom-.1);
+  else if(k.startsWith('arrow')){
+   e.preventDefault();studio.yaw+=k==='arrowright'?.14:k==='arrowleft'?-.14:0;studio.elev=clamp(studio.elev+(k==='arrowup'?.09:k==='arrowdown'?-.09:0),.07,1.49);moving()
+  }else if(!making()&&mode!=='intro'){
+   if(k==='delete'||k==='backspace'){if(builder.editing)builder.remove(builder.current);else if(selected>=0)remove(selected)}
+   else if(k==='r'){if(builder.editing)builder.rotate();else rotate()}
+   else if(['v','h','e'].includes(k))resetTool({v:'select',h:'pan',e:'erase'}[k]);
+  }
+ });
+}
+function validate(value){
+ const result=JSON.parse(value),bad=()=>{throw new Error('Datei passt nicht zu Zimtzauber.')};
+ let c=result.cfg;
+ if(!c||typeof result.name!=='string'||result.name.length>42||!Array.isArray(result.parts)||result.parts.length>360)bad();
+ const number=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max;
+ for(let [k,d] of Object.entries(cfg0))if(typeof c[k]!==typeof d)bad();
+ if(!number(c.w,2.58,3.98)||!number(c.d,2.3,3.64)||!number(c.h,.1,2.56)||!number(c.r,1.14,3.65)||![0,1,2].includes(c.flavor)||![0,1,2].includes(c.theme)||!Number.isInteger(c.step)||!number(c.step,-1,c.aframe?4:6))bad();
+ if(c.step>=0){
+  let glue=result.glue;if(!Array.isArray(glue)||glue.length!==buildPlan(dimensions(c))[c.step].lines.length||glue.some(row=>!Array.isArray(row)||row.length!==cells||row.some(v=>![1,0].includes(v))))bad();
+ }
+ if(c.blocks!==undefined&&(!validateBlocks(c.blocks)||c.step!==-1||c.base||c.walls||c.roof))bad();
+ const surfaces=c.blocks?['ground',...c.blocks.flatMap(b=>['f'+b.id,'b'+b.id])]:['front','back','right','left','roofR','roofL','ground'];
+ let count=0;
+ for(let p of result.parts){
+  if(!surfaces.includes(p.s)||!Number.isInteger(p.color)||!number(p.color,0,6)||!number(p.size,.01,4))bad();
+  if(p.pts){
+   if(!Object.prototype.hasOwnProperty.call(labels,p.type)||!Array.isArray(p.pts)||!p.pts.length||p.pts.length>420||p.pts.some(a=>!Array.isArray(a)||a.length!==2||a.some(v=>!number(v,-6,6))))bad();
+   count+=p.pts.length;
+  }else if(!allKeys.includes(p.type)||!number(p.x,-6,6)||!number(p.y,-6,6)||!number(p.rot,-360,360))bad()
+ }
+ if(count>151200)bad();
+ return result;
+}
+function download(data,ext){
+ const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=(state.name.replace(/[^\w ÄäöÖüÜß-]/g,'').trim()||'Zimtzauber')+ext;
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),45000);
+}
+function rename(saveAfter=false){
+ modal('Haus umbenennen','<form id="rename"><input aria-label="Name" maxlength="42" required><button class="pill primary">Übernehmen</button></form>');
+ let field=$('#rename input');field.value=state.name;field.select();
+ el('rename').onsubmit=e=>{e.preventDefault();let prev=snap();state.name=field.value.trim()||'Mein Lebkuchenhaus';record(prev);popup.close();if(saveAfter)save()};
+}
+function save(){
+ modal('Dein Haus sichern','<div class="row"><strong id="projectName"></strong><button title="Umbenennen" id="renameBtn">'+ic('edit',17)+'</button></div><p>'+(local?'Änderungen werden automatisch in diesem Browser gespeichert. ':'')+'Mit einer Projektdatei kannst du dein Haus auch auf einem anderen Gerät weiterbauen.</p><button id="backup" class="pill primary">'+ic('download')+'Projektdatei speichern</button><button id="load" class="pill">'+ic('upload')+'Projektdatei öffnen</button>');
+ el('projectName').textContent=state.name;
+ setClick('renameBtn',()=>rename(true));setClick('backup',()=>{download(new Blob([snap()],{type:'application/json'}),'.zimt.json');popup.close();notice('Projektdatei erstellt.')});
+ setClick('load',()=>el('file').click());
+}
+import room from '../backstube.webp';
+const background=new Image();background.src=room;
+async function photo(){
+ studio.clearPreview();el('photo').disabled=true;
+ try{
+  if(!background.complete||!background.naturalWidth)await background.decode();
+  const temp=document.createElement('canvas'),ctx=temp.getContext('2d');
+  let w=stage.clientWidth,h=stage.clientHeight,scale=Math.min(3000/Math.max(w,h),Math.sqrt((studio.mobile?3100000:5530000)/(w*h)));
+  temp.width=Math.round(w*scale);temp.height=Math.round(h*scale);
+  let iw=background.naturalWidth,ih=background.naturalHeight,k=Math.max(temp.width/iw,temp.height/ih);
+  if(state.cfg.night)ctx.filter='brightness(.57) saturate(.8) sepia(.24) hue-rotate(-19deg)';
+  ctx.drawImage(background,(temp.width-k*iw)/2,(temp.height-k*ih)/2,iw*k,ih*k);ctx.filter='none';
+  studio.view(w,h,scale);studio.render();ctx.drawImage(canvas,0,0);
+  temp.toBlob(blob=>{if(blob){download(blob,'.png');notice('Foto erstellt · '+temp.width+' × '+temp.height+' px')}else notice('Foto konnte nicht erstellt werden.')},'image/png');
+ }catch(err){console.error(err);notice('Foto konnte nicht erstellt werden.')}finally{el('photo').disabled=false;paint()}
+}
+function setupFiles(){
+ setClick('title',()=>rename());setClick('save',save);setClick('photo',photo);
+ el('file').onchange=async e=>{
+  let f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+   if(f.size>5500000)throw Error();
+   let data=validate(await f.text()),prev=snap();
+   popup.close();builder.reset();state=data;mode=making()?'guide':state.cfg.blocks?'build':'deco';selected=-1;tool='select';rebuild();home();ui();record(prev);persist();notice('Haus geöffnet.');
+  }catch{modal('Datei nicht erkannt','<p>Wähle die von Zimtzauber gespeicherte Projektdatei mit der Endung .zimt.json aus.</p>')}
+ };
+ setClick('help',()=>{
+  let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['knife','Zuschneiden','Ändere die Größe einer Platte und fahre mit dem Messer über die Schnittlinie. „Schneiden lassen“ übernimmt das für dich. Für größere Stücke bekommst du eine neue Rohplatte.'],['icing','Selbst kleben','Unter „Bauen“ wählst du die Klebeart. Bei „Selbst“ setzt du die Platte erst lose auf. Öffne „Selbst kleben“, spritze die weißen Linien nach und drücke die Platte an.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Die Spritzhilfe kann das Auftragen übernehmen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Tippe auf eine platzierte Deko, um Größe, Farbe oder Drehung zu ändern.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten. Beide Sets mit je 24 Motiven findest du unter „Deko“.'],['camera','Behalten','Foto speichert die Szene als Bild. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
+  modal('So geht’s',details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
+  setClick('ok',()=>popup.close());
+ });
+}
+async function boot(){
+ document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=ic(n.dataset.icon));
+ await initMaterials();studio=new Studio(canvas);studio.scene.add(wet);
+ builder=new Builder(studio,{state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
+
+ try{let stored=localStorage.getItem(key);if(stored){state=validate(stored);mode=making()?'guide':state.cfg.blocks?'build':'deco'}}catch{}
+ installInputs();setupFiles();rebuild();home();ui();paint();
+ new ResizeObserver(()=>render()).observe(stage);
+ matchMedia('(max-width:760px)').addEventListener('change',ui);
+ el('loader').hidden=true;started=true;window.ready=true;
+ canvas.addEventListener('webglcontextrestored',()=>location.reload());
+}
+boot().catch(err=>{
+ console.error(err);
+ el('loader').innerHTML='<b>Die 3D-Backstube konnte nicht starten.</b><p>Bitte öffne sie in einem aktuellen Browser mit aktiviertem WebGL 2.</p><button class="pill primary">Neu laden</button>';
+ $('#loader button').onclick=()=>location.reload();
+});
