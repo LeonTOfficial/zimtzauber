@@ -13,6 +13,14 @@ on:
       - 'thumbs/**'
       - LIZENZEN.txt
   workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub-Server für die Veröffentlichung
+        type: choice
+        default: ubuntu-latest
+        options:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
 
 permissions:
   contents: read
@@ -20,13 +28,13 @@ permissions:
   id-token: write
 
 concurrency:
-  group: zimtzauber-pages
+  group: pages
   cancel-in-progress: false
 
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'ubuntu-latest' }}
+    runs-on: ${{ inputs.runner == 'ubuntu-24.04-arm' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     timeout-minutes: 15
     environment:
       name: github-pages
