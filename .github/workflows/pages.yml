@@ -1,0 +1,51 @@
+name: Zimtzauber auf GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - app.css
+      - bundle.js
+      - backstube.webp
+      - logo.svg
+      - '*.woff2'
+      - 'thumbs/**'
+      - LIZENZEN.txt
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: zimtzauber-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && 'macos-15' || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Spiel und Lizenzen zusammenstellen
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site/thumbs
+          cp index.html app.css bundle.js backstube.webp logo.svg *.woff2 LIZENZEN.txt _site/
+          cp thumbs/*.png _site/thumbs/
+          test -s _site/index.html
+          test -s _site/bundle.js
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
