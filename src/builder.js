@@ -1,3 +1,4 @@
+import {sound} from './sound.js';
 import {GlueTool} from './glueTool.js';
 import {glueNew,locked,release} from './contacts.js';
 import {RoofTool} from './roofTool.js';
@@ -25,7 +26,6 @@ export class Builder {
   get('partList').onclick=()=>showParts(this);
   this.gluer=new GlueTool(this);
   this.glue='manual';
-  try{const mode=localStorage.getItem('Zimtzauber-Kleben');if(['manual','auto','off'].includes(mode))this.glue=mode}catch{}
  }
  get pipe(){return this.glue==='auto'}
  unglue(b){
@@ -65,7 +65,7 @@ export class Builder {
    if(this.parts.length>=360)break;
    if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id)this.parts.push({...p,s:p.s[0]+copy.id});
   }
-  this.commit(before,copy)
+  sound('wood');this.commit(before,copy)
  }
  rotate(delta=90){
   const b=this.current;if(!b||locked(b,this.bs))return;
@@ -78,7 +78,7 @@ export class Builder {
   const prev=this.api.snap(),m=matching(b,this.bs);
   let pieces=completeGable(b,this.bs,all,m.found?null:this.depth);
   if(this.limit(pieces.length))return;
-  this.bs.push(...pieces);glueNew(pieces,this.bs,this.pipe,this.glueWidth);this.commit(prev,pieces.at(-1));
+  sound('done');this.bs.push(...pieces);glueNew(pieces,this.bs,this.pipe,this.glueWidth);this.commit(prev,pieces.at(-1));
   this.api.notice(!this.pipe?'Die neuen Platten sind lose aufgestellt.':all?'Jede neue Platte ist einzeln verstellbar.':'Beide Dachhälften sind eingesetzt.');
  }
  point(x,y,h=0){
@@ -114,7 +114,7 @@ export class Builder {
    }
    s+='<g fill="#72432c" opacity=".32">'+grid.join('')+'</g>';
   }
-  if(this.gluer.stroke){this.layer.innerHTML='';return}
+  if(this.gluer.active){this.layer.innerHTML=this.gluer.draw(b);return}
   if(b&&this.api.tool()==='select'&&!locked(b,this.bs)){
    const [a,c]=this.handles(b);
    if((this.drag||!this.gluer.targets.length||this.glue==='off')&&!(this.drag?.type==='create'&&b.glued&&!flat(b)))s+=line(a,c,'#6e371fa6',5)+line(a,c,'#fff9ec',3)+line(a,c,'#b7352c',2,'stroke-dasharray="4 5"');
@@ -158,9 +158,10 @@ export class Builder {
   }
   const joint=this.gluer.hit(x,y);
   const edge=this.current&&!locked(this.current,this.bs)?this.endAt(x,y):-1;
-  if(joint&&edge<0&&this.current){
+  if(joint&&this.current){
    this.drag={type:'glue',prev,b:this.current};this.gluer.begin(joint);return true;
   }
+  if(this.gluer.active)return false;
   let b=edge>=0?this.current:under;
   if(!b)return false;
   if(locked(b,this.bs)){
@@ -217,7 +218,8 @@ export class Builder {
     for(const o of bs)if(o!==b&&!flat(o))for(const other of ends(o))for(const start of e){
      let len=Math.hypot(start.x-other.x,start.z-other.z);if(len<min){min=len;saved=other.clone().sub(start)}
     }
-    if(saved)pt.add(saved);
+    if(saved){pt.add(saved);if(!g.snapped)sound('snap')}
+    g.snapped=!!saved;
    }
    b.x=pt.x;b.z=pt.z;
    if(b.t!=='floor'&&orig.y<=.165&&this.snap)b.y=onFloor(pt,bs);
@@ -225,6 +227,8 @@ export class Builder {
   }else{
    if(g.type==='resize')p.add(ends(g.orig)[g.edge]).sub(g.q);
    p=snapPoint(p,bs,b.id,this.snap);
+   if(p.snapped&&!g.snapped&&!flat(b))sound('snap');
+   g.snapped=p.snapped;
    if(g.type==='resize'){
     const original=ends(g.orig);
     if(g.edge===1)segment(b,original[0],p,this.snap);else segment(b,p,original[1],this.snap);
@@ -253,6 +257,11 @@ export class Builder {
    if(this.cutPreview(g.b,g.prev,'w'))return;
    this.unglue(g.b);this.studio.changeTile(this.api.state(),g.b)
   }
+  if(g.type==='create'||g.type==='move'&&g.dirty){
+   sound('wood');
+   if(g.type==='create'&&g.q.snapped&&!flat(g.b))sound('snap');
+   if(this.pipe&&g.b.t!=='floor')sound('cream');
+  }
   if(g.type==='create'||g.type==='move'&&g.dirty&&this.pipe){
    glueNew([g.b],this.bs,this.pipe&&g.b.t!=='floor',this.glueWidth);
    this.studio.changeTile(this.api.state(),g.b);this.settle(g.b)
@@ -268,13 +277,12 @@ export class Builder {
   if(!b){
    const modes='<div class="glueChoice"><strong>Kleben</strong><div class="segments" aria-label="Klebeart">'+[['manual','Selbst'],['auto','Auto'],['off','Ohne']].map(([key,title])=>'<button data-glue="'+key+'" aria-pressed="'+(this.glue===key)+'">'+title+'</button>').join('')+'</div></div>';
    p.innerHTML=h+modes+width+'<div class="piecePicker">'+types.map(k=>'<button class="piece '+(this.armed===k?'active':'')+'" data-build="'+k+'" aria-pressed="'+(this.armed===k)+'"><img src="thumbs/panel-'+k+'.png" alt="" draggable="false"><span>'+blockTypes[k]+'</span></button>').join('')+'</div><div class="buildNote">'+ic(this.armed?'icing':'pointer',21)+'<div>'+(
-    tool==='erase'?'Tippe auf die Platte, die du mit ihrer Deko entfernen möchtest.':this.armed?'<b>'+blockTypes[this.armed]+' setzen</b><br>'+(this.armed==='floor'?'Tippe aufs Brett oder ziehe ein Rechteck.':this.pipe&&this.armed!=='roof'?'Ziehe eine Spur aus Zuckerguss. Die Platte setzt sich darauf.':'Ziehe eine Linie aufs Brett oder tippe für die Standardgröße.')+(this.armed==='floor'?' Danach kannst du Wände daraufsetzen.':this.glue==='manual'?' Tippe auf die grüne Fuge zum Kleben.':this.glue==='off'?' Die Platte bleibt lose.':''):empty?'Wähle ein Bauteil. Ziehe dann über das Brett, um es zu platzieren.':'Tippe auf eine Platte, um sie zu ändern. Ziehe eine freie Stelle zum Drehen.')+'</div></div><div class="miniTools"><button class="switch '+(this.snap?'on':'')+'" role="switch" aria-checked="'+this.snap+'" id="snap">Einrasten</button>'+(this.armed?'<button class="mini" id="stopDraw">'+ic('x',15)+'Abbrechen</button>':'<b>'+this.bs.length+' Platten</b>')+'</div><div class="extra"><p class="groupTitle">Teig für neue Platten</p>'+this.flavors(this.flavor)+'</div><button id="emptyBoard" class="pill soft">'+ic('reset')+'Leeres Brett</button>';
+    tool==='erase'?'Tippe auf die Platte, die du mit ihrer Deko entfernen möchtest.':this.armed?'<b>'+blockTypes[this.armed]+' setzen</b><br>'+(this.armed==='floor'?'Tippe aufs Brett oder ziehe ein Rechteck.':this.pipe&&this.armed!=='roof'?'Ziehe eine Spur aus Zuckerguss. Die Platte setzt sich darauf.':'Ziehe eine Linie aufs Brett oder tippe für die Standardgröße.')+(this.armed==='floor'?' Danach kannst du Wände daraufsetzen.':this.glue==='manual'?' Tippe danach auf den Spritzbeutel und fahre die Fuge nach.':this.glue==='off'?' Die Platte bleibt lose.':''):empty?'Wähle ein Bauteil. Ziehe dann über das Brett, um es zu platzieren.':'Tippe auf eine Platte, um sie zu ändern. Ziehe eine freie Stelle zum Drehen.')+'</div></div><div class="miniTools"><button class="switch '+(this.snap?'on':'')+'" role="switch" aria-checked="'+this.snap+'" id="snap">Einrasten</button>'+(this.armed?'<button class="mini" id="stopDraw">'+ic('x',15)+'Abbrechen</button>':'<b>'+this.bs.length+' Platten</b>')+'</div><div class="extra"><p class="groupTitle">Teig für neue Platten</p>'+this.flavors(this.flavor)+'</div><button id="emptyBoard" class="pill soft">'+ic('reset')+'Leeres Brett</button>';
    p.querySelectorAll('[data-build]').forEach(o=>o.onclick=()=>this.arm(o.dataset.build));
    On('snap',()=>{this.snap=!this.snap;this.show();this.api.render()});
    if(this.armed)On('stopDraw',()=>this.arm(null));
    p.querySelectorAll('[data-glue]').forEach(btn=>btn.onclick=()=>{
     this.glue=btn.dataset.glue;
-    try{localStorage.setItem('Zimtzauber-Kleben',this.glue)}catch{}
     this.show();this.api.render();
    });
    On('emptyBoard',()=>this.api.blank());

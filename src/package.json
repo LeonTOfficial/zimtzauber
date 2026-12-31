@@ -1,10 +1,10 @@
 {
   "name": "zimtzauber",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild game.js --bundle --loader:.webp=dataurl --loader:.glb=dataurl --outfile=../bundle.js --minify --target=es2020 --legal-comments=inline"
+    "build": "esbuild game.js --bundle --loader:.mp3=binary --loader:.webp=dataurl --loader:.glb=dataurl --outfile=../bundle.js --minify --target=es2020 --legal-comments=inline"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

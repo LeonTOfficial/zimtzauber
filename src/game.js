@@ -1,3 +1,4 @@
+import {sound,setupSound} from './sound.js';
 import {refine,perimeter,nearestBorder} from './piping.js';
 import {openPhoto} from './photo.js';
 import {Builder} from './builder.js';
@@ -100,7 +101,7 @@ function startFree(sample=false){
  if(staging)return;el('toast').hidden=true;
  let prev=previousHouse();state=sample?example():blank();mode='build';
  selected=-1;tool='select';page=0;kind='peppermint';tone=0;angle=0;amount=100;thumbScroll=0;
- builder.reset(sample?null:'floor');popup.close();rebuild();home();ui();panel.scrollTop=0;record(prev);persist();
+ builder.glue='manual';builder.reset(sample?null:'floor');popup.close();rebuild();home();ui();panel.scrollTop=0;record(prev);persist();
  if(!sample)welcome();
 }
 let welcomed=false;
@@ -113,7 +114,7 @@ function welcome(){
  }catch{}
  const tips=[
   ['house','Lege den Boden','Der Boden ist schon ausgewählt. Tippe auf das Brett oder ziehe die Platte auf die gewünschte Größe.'],
-  ['icing','Verbinde die Wände','Wähle „Weiterbauen“ und setze eine Wand. Tippe auf eine grüne Fuge oder fahre sie nach. „Auto“ klebt beim Platzieren.'],
+  ['icing','Verbinde die Wände','Wähle „Weiterbauen“ und setze eine Wand. Tippe auf den Spritzbeutel und fahre die grüne Fuge nach. „Auto“ klebt beim Platzieren.'],
   ['candy','Verziere dein Haus','Unter „Zierguss“ kannst du Kanten nachfahren. Halte am Ende einer Freihandlinie kurz still, um sie zu glätten.']
  ];
  modal('Dein erstes Haus',tips.map(([icon,title,msg])=>'<div class="helpRow">'+ic(icon,22)+'<div><strong>'+title+'</strong><br>'+msg+'</div></div>').join('')+'<button id="tutorialDone" class="pill primary">Losbauen</button>');
@@ -166,7 +167,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.4</span></div>';
+  '<span class="buildVersion">Zimtzauber · 2.5</span></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -222,7 +223,7 @@ function ice(){
  const hints={free:'Für eine Gerade oder einen Bogen am Ende kurz stillhalten.',trace:'Fahre dicht an der Kante entlang. Der Guss rastet am Rand ein.',auto:'Tippe auf eine Platte, um ihren Rand zu verzieren.'};
  const styles=brush==='pipe'?'<div class="segments edgeStyle">'+[['free','Freihand'],['trace','Nachziehen'],['auto','Auto']].map(([id,name])=>'<button data-edge="'+id+'" aria-pressed="'+(edgeStyle===id)+'">'+name+'</button>').join('')+'</div><p class="edgeHint">'+hints[edgeStyle]+'</p>':'';
  let icons=['<path d="M5 26 Q13 -1 27 21 T55 11" stroke="#fffdf3" stroke-width="8" fill="none" stroke-linecap="round"/>',Array.from({length:5},(_,i)=>'<circle cx="'+(6+i*12)+'" cy="'+(22+7*Math.cos(i*1.36))+'" r="5.6" fill="#fffdf3"/>').join(''),Array.from({length:18},(_,i)=>'<rect x="-4" y="-2" width="8" height="4" rx="2" fill="'+palette[i%6]+'" transform="translate('+(6+(i*19)%49)+' '+(9+(i*13)%26)+') rotate('+(i*23)+')"/>').join('')];
- panel.innerHTML='<div class="headrow"><h2>Zierguss</h2></div><div class="choices">'+Object.entries(labels).map(([k,l],i)=>'<button data-brush="'+k+'" class="mode '+(k===brush?'active':'')+'"><svg viewBox="0 0 60 42">'+icons[i]+'</svg>'+l+'</button>').join('')+'</div>'+styles+'<div class="settings">'+(brush!=='sprinkles'?colorControl(frost):'')+range('width','Stärke',radius,2,18,1,' mm')+'</div><div class="extra"><h3>Nur zum Verzieren</h3><p class="note">Male mit dem Spritzbeutel auf dein Haus. Zum Festkleben wähle unter „Bauen“ eine Platte und tippe auf die grüne Fuge.</p><button id="rotateView" class="pill">'+ic('spin')+'Ansicht drehen</button></div>';
+ panel.innerHTML='<div class="headrow"><h2>Zierguss</h2></div><div class="choices">'+Object.entries(labels).map(([k,l],i)=>'<button data-brush="'+k+'" class="mode '+(k===brush?'active':'')+'"><svg viewBox="0 0 60 42">'+icons[i]+'</svg>'+l+'</button>').join('')+'</div>'+styles+'<div class="settings">'+(brush!=='sprinkles'?colorControl(frost):'')+range('width','Stärke',radius,2,18,1,' mm')+'</div><div class="extra"><h3>Nur zum Verzieren</h3><p class="note">Male mit dem Spritzbeutel auf dein Haus. Zum Festkleben wähle unter „Bauen“ eine Platte und dann „Selbst kleben“.</p><button id="rotateView" class="pill">'+ic('spin')+'Ansicht drehen</button></div>';
  panel.querySelectorAll('[data-edge]').forEach(b=>b.onclick=()=>{edgeStyle=b.dataset.edge;resetTool()});
  document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{brush=b.dataset.brush;resetTool()});
  setClick('rotateView',()=>{studio.yaw+=pi/2;render()});bindControls();
@@ -330,7 +331,7 @@ function syncGuide(){
  $('.meter div').style.width=n*100+'%';
  el('stepMeter').hidden=!step.lines.length;
  el('place').disabled=!ok||staging;el('place').innerHTML=ic('plus')+(step.id==='base'?'Bodenplatte auflegen':'Bauteil einsetzen');
- el('stepText').textContent=ok?(step.id==='base'?'Beginne mit der Bodenplatte aus Lebkuchen. Tippe auf die Platte, um sie aufzulegen.':'Die Klebekanten sind bereit. Tippe auf das schwebende Bauteil, um es einzusetzen.'):'Tippe auf eine gestrichelte Linie oder ziehe den Guss darüber.';
+ el('stepText').textContent=ok?(step.id==='base'?'Beginne mit der Bodenplatte aus Lebkuchen. Tippe auf die Platte, um sie aufzulegen.':'Die Klebekanten sind bereit. Tippe auf das schwebende Bauteil, um es einzusetzen.'):'Fahre die gestrichelten Linien mit gedrücktem Spritzbeutel nach.';
  el('assist').hidden=ok;el('assist').disabled=!!autoRAF;
  if(!ok||placement)return;
  placement=panelPiece(studio.ds,step.id);
@@ -387,7 +388,7 @@ function gluePoint(x,y){
 function fillGlue(x,y){
  let q=gluePoint(x,y);
  if(!q||q.dist>46||coverage()>=1)return;
- let a=state.glue[q.i],k=Math.min(cells-1,Math.floor(q.t*cells)),last=drag.last;
+ sound('cream');let a=state.glue[q.i],k=Math.min(cells-1,Math.floor(q.t*cells)),last=drag.last;
  let l=last&&last.i===q.i&&Math.abs(k-last.k)<46?last.k:k;
  for(let j=Math.max(0,Math.min(l,k)-2);j<=Math.min(cells-1,Math.max(l,k)+2);j++)a[j]=1;
  if(last&&last.i!==q.i){
@@ -403,7 +404,7 @@ function assist(){
  let prev=snap(),t0=performance.now(),n=state.glue.length*cells;
  function run(t){
   if(!making())return;
-  let end=Math.min(n,Math.ceil((t-t0)*.087));
+  sound('cream');let end=Math.min(n,Math.ceil((t-t0)*.087));
   for(let k=0;k<end;k++)state.glue[Math.floor(k/cells)][k%cells]=1;
   let i=Math.min(state.glue.length-1,Math.floor(end/cells));
   if(guideLines[i])guidePos=lerp2(...guideLines[i],end===n?1:(end%cells)/cells);
@@ -422,10 +423,10 @@ function placePiece(){
   let u=Math.min(1,(now-t0)/300);
   placement.position.copy(origin).multiplyScalar((1-u)**2);render();
   if(u<1){requestAnimationFrame(tick);return}
-  staging=false;clearGuide();state.cfg.step++;state.glue=[];
+  sound('wood');staging=false;clearGuide();state.cfg.step++;state.glue=[];
   if(state.cfg.step===buildPlan(studio.ds).length){
    state.cfg.step=-1;mode='deco';page=1;thumbScroll=viewSmall()?Math.round((Math.min(103,Math.max(79,innerWidth*.21))+7)*9):0;kind='nonpareil';tone=6;amount=100;angle=0;
-   notice('Das Haus steht! Jetzt kannst du es verzieren.',3200);
+   sound('done');notice('Das Haus steht! Jetzt kannst du es verzieren.',3200);
   }
   rebuild();home();ui();record(prev);
  }
@@ -458,7 +459,7 @@ function duplicate(){
 function placeable(a){return {...a,type:kind,color:tone,rot:angle,size:num(items[kind][1]*amount/100)}}
 function stamp(a){
  if(!a||!checkLimit())return;
- let prev=snap(),p=placeable(a);state.parts.push(p);selected=-1;
+ sound('click');let prev=snap(),p=placeable(a);state.parts.push(p);selected=-1;
  studio.clearPreview();studio.update(p,state.parts.length-1);record(prev);selectionUI();render();
  let pt=placeAnchor(studio.ds,p.s,p.x,p.y).project(studio.camera);
  sparkle((pt.x+1)*stage.clientWidth*.5,(1-pt.y)*stage.clientHeight*.5);
@@ -526,7 +527,7 @@ function begin(e){
     if(edgeStyle==='auto'){p.pts=perimeter(studio.ds,p.s);drag.type='border'}
     else{drag.trace=true;p.pts=[nearestBorder(studio.ds,hit)]}
    }
-   state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
+   sound('cream');state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
   }else if(id>=0&&!state.parts[id].pts&&!e.altKey&&mode!=='build'){
    drag.type='piece';drag.before=snap();
   }
@@ -567,7 +568,7 @@ function move(e){
    if(g.trace)[a.x,a.y]=nearestBorder(studio.ds,a);
    let last=p.pts.at(-1),d=Math.hypot(last[0]-a.x,last[1]-a.y);
    if(d>.009){
-    p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
+    sound('cream');p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
     if(p.type==='pipe'&&!g.trace){
      clearTimeout(g.hold);
      g.hold=setTimeout(()=>{
@@ -584,7 +585,7 @@ function move(e){
 function fillGlueEnd(g,e){
  if(!making()||autoRAF||coverage()>=1)return;
  drag=g;fillGlue(...coords(e));drag=null;
- if(g.last){state.glue[g.last.i].fill(1);syncGuide()}
+
 }
 function end(e){
  pointers.delete(e.pointerId);
@@ -603,10 +604,10 @@ function end(e){
  else if(!g.moved&&g.button===0&&!free){
   if(making()){
    if(coverage()>=1)placePiece();
-   else if(!autoRAF)notice('Tippe auf die gestrichelte Linie.');
+   else if(!autoRAF)notice('Ziehe den Guss über die Linie.');
   }else if(mode!=='intro'&&g.type!=='pan'){
    if(builder.roof.active)return;
-   if(builder.editing){if(builder.current)builder.select(null)}
+   if(builder.editing){if(builder.current&&!builder.gluer.active)builder.select(null)}
    else if(g.type==='erase')remove(g.id);
    else if(g.id>=0)choosePlaced(g.id);
    else if(selected>=0)resetTool();
@@ -714,7 +715,7 @@ function setupFiles(){
   }catch{modal('Datei nicht erkannt','<p>Wähle die von Zimtzauber gespeicherte Projektdatei mit der Endung .zimt.json aus.</p>')}
  };
  setClick('help',()=>{
-  let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Die Liste neben dem Lichtschalter öffnet auch verdeckte Teile.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf eine grün markierte Fuge oder ziehe den Guss darüber. „Festkleben“ verbindet alle Kontaktstellen. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Die Spritzhilfe kann das Auftragen übernehmen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Tippe auf eine platzierte Deko, um Größe, Farbe oder Drehung zu ändern.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten. Beide Sets mit je 24 Motiven findest du unter „Deko“.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
+  let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Die Liste neben dem Lichtschalter öffnet auch verdeckte Teile.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst absetzen und weiterziehen. „Ab jetzt Auto“ klebt diese und weitere Platten. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Die Spritzhilfe kann das Auftragen übernehmen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Tippe auf eine platzierte Deko, um Größe, Farbe oder Drehung zu ändern.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten. Beide Sets mit je 24 Motiven findest du unter „Deko“.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
   modal('So geht’s',details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
   setClick('ok',()=>popup.close());
  });
@@ -725,7 +726,7 @@ async function boot(){
  builder=new Builder(studio,{state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,modal,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
- installInputs();setupFiles();rebuild();home();ui();paint();
+ setupSound(modal,range,setRange,ic);installInputs();setupFiles();rebuild();home();ui();paint();
  new ResizeObserver(()=>render()).observe(stage);
  matchMedia('(max-width:760px)').addEventListener('change',ui);
  el('loader').hidden=true;started=true;window.ready=true;

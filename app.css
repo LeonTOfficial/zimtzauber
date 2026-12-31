@@ -668,3 +668,18 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 .edgeStyle button{font-size:12px;padding:0 3px}
 .edgeHint{color:var(--sub);font-size:13px;line-height:1.35;margin:7px 0}
 #tutorialDone{width:100%;margin-top:12px}
+#autoNow{flex:none;color:#145744}
+#seam.primary{width:100%}
+#sound{position:relative;color:#145744}
+#sound[data-silent=true]::after{content:"";position:absolute;width:24px;height:2px;transform:rotate(45deg);background:currentColor;box-shadow:0 1px var(--paper)}
+.soundRow,.nowPlaying{display:flex;align-items:center;gap:14px}
+.soundRow{padding:14px 0;border-bottom:1px solid #6330171c}
+.soundRow .field{flex:1;margin:0}
+.soundRow.muted .field{opacity:.59}
+.soundRow button{background:#d6c6b6;width:45px;height:27px;border-radius:20px;justify-content:flex-start;padding:3px}
+.soundRow button:before{content:"";width:21px;height:21px;border-radius:50%;background:#fffaf2;box-shadow:0 2px 4px #542a1933;transition:transform .18s}
+.soundRow button[aria-checked=true]{background:#145744}
+.soundRow button[aria-checked=true]:before{transform:translateX(18px)}
+.nowPlaying{margin-top:18px;color:#145744;font-weight:650;font-size:14px;gap:6px;flex-wrap:wrap}
+.nowPlaying button{margin-left:auto;background:#e6efe6}
+@media(max-width:370px){header .brand{font-size:17px}header .brand img{width:26px}header button,#save,#photo{width:32px}}

@@ -1,3 +1,4 @@
+import {sound} from './sound.js';
 import * as T from 'three';
 import {ic} from './icons.js';
 import {V,doughMaterial,randomSeed} from './bakery.js';
@@ -159,6 +160,7 @@ export class Bench{
    this.change(g.size,g.value+d/g.scale);return;
   }
   const path=this.paths[g.i],t=this.along(p.map((x,i)=>x-g.offset[i]),...this.screen[g.i]);
+  if(!path.amount)sound('cut');
   path.amount=Math.max(path.amount,path.reverse?1-t:t);
   this.tip={i:g.i,t:path.reverse?1-path.amount:path.amount};
   this.api.render();
@@ -178,7 +180,7 @@ export class Bench{
   const i=only??this.paths.findIndex(p=>p.amount<1);
   this.busy=true;this.update();
   if(i<0){this.finish();return}
-  const path=this.paths[i],start=performance.now(),from=path.amount,duration=noMotion()?1:Math.max(145,780*(1-from));
+  sound('cut');const path=this.paths[i],start=performance.now(),from=path.amount,duration=noMotion()?1:Math.max(145,780*(1-from));
   const tick=t=>{
    if(!this.active||!this.busy)return;
    const f=clamp((t-start)/duration,0,1);

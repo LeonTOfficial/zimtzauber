@@ -1,3 +1,4 @@
+import {sound} from './sound.js';
 import {glueNew} from './contacts.js';
 import {footprints,designRoof,roofDefaults,roofRange} from './roofs.js';
 import {ic} from './icons.js';
@@ -112,7 +113,7 @@ export class RoofTool {
    if(!this.pieces?.length||this.host.limit(this.pieces.length))return;
    const before=api.snap();
    this.host.bs.push(...this.pieces);this.clear(true);
-   this.host.commit(before,null);
+   this.host.commit(before,null);sound('done');
    api.notice('Dach aufgesetzt · Jedes Teil bleibt einzeln wählbar.');
   };
   cancelAnimationFrame(this.pending);

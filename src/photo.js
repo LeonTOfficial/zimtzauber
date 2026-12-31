@@ -1,3 +1,4 @@
+import {sound} from './sound.js';
 import room from '../backstube.webp';
 import {ic} from './icons.js';
 const get=id=>document.getElementById(id);
@@ -118,10 +119,10 @@ export function openPhoto(studio,night,modal,paint,download,notice){
   schedule();
  };
  save.onclick=()=>{
-  download(file,'.png');notice('Foto erstellt · '+preview.width+' × '+preview.height+' px');popup.close();
+  sound('camera');download(file,'.png');notice('Foto erstellt · '+preview.width+' × '+preview.height+' px');popup.close();
  };
  share.onclick=async()=>{
-  try{await navigator.share({files:[file],title:'Mein Lebkuchenhaus'})}
+  try{sound('camera');await navigator.share({files:[file],title:'Mein Lebkuchenhaus'})}
   catch(e){if(e.name!=='AbortError')fail('Teilen ist hier nicht verfügbar. Du kannst dein Foto speichern.')}
  };
  const resize=()=>schedule();

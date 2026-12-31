@@ -120,7 +120,7 @@ export function snapPoint(p,bs,skip,snap=true){
   if(b.id===skip||flat(b))continue;
   for(let end of ends(b)){
    let delta=Math.hypot(p.x-end.x,p.z-end.z);
-   if(delta<best){best=delta;out.x=end.x;out.z=end.z}
+   if(delta<best){best=delta;out.snapped=true;out.x=end.x;out.z=end.z}
   }
  }
  return out;

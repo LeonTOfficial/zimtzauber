@@ -24,3 +24,7 @@ Use case: photorealistic-natural. A true material reference for a 3D bakery simu
 ## Zimtwerk
 
 Die 24 Modelle in `src/media/zimtwerk/` und die zugehörigen Vorschauen `thumbs/zw01.png` bis `thumbs/zw24.png` stammen aus dem bereitgestellten Paket Zimtwerk-Süßigkeiten. Die GLB-Modelle behalten ihre Materialien und Farben. Für die Auswahl im Spiel wurden die PNG-Vorschauen verkleinert. Das Küchenmesser entsteht direkt in Three.js.
+
+## Musik und Geräusche
+
+Die zwei Instrumentalstücke, der kurze Abschlussklang, das Kaminfeuer und die Geräusche wurden mit OpenAI Sound für Zimtzauber erzeugt. Die MP3-Dateien in `src/media/audio` enthalten zugeschnittene, in der Lautstärke angepasste Aufnahmen. Das Spiel variiert die Tonhöhe der Schokoklicks und spielt für das Einrasten eine tiefere, leisere Variante. Alle Klänge werden beim Bauen des Spiels in `bundle.js` eingebettet.

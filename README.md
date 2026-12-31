@@ -8,10 +8,14 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 Öffne `index.html` in einem aktuellen Browser mit WebGL 2. Alle Modelle, Bilder und Schriften sind im Projekt enthalten. Das heruntergeladene Spiel funktioniert offline ohne Konto oder Server.
 
-## Neu in 2.4
+## Musik & Ton
+
+Die Musik beginnt nach der ersten Interaktion. Über die Musiknote in der Kopfzeile kannst du zwischen „Sternenfenster“ und „Am warmen Ofen“ wechseln. Beide Stücke wechseln auch von selbst. Musik, Spielgeräusche und Kaminfeuer lassen sich einzeln ein- und ausschalten und in der Lautstärke regeln. Die Einstellungen bleiben lokal in diesem Browser gespeichert. Beim Wechsel in einen anderen Tab pausiert der Ton.
+
+## Neu in 2.5
 
 - Unter **Maße & Position** findest du die Regler für eine ausgewählte Platte. Der Drehpfeil dreht um 90°.
-- **Klebeguss** stellt die Stärke für neue Verbindungen im freien Modus ein. Bei **Selbst** kannst du grüne Fugen nachziehen oder antippen.
+- **Klebeguss** stellt die Stärke für neue Verbindungen im freien Modus ein. Bei **Selbst** kannst du grüne Fugen nachziehen.
 - **Zierguss** bietet Freihandzeichnen, Nachziehen und eine automatische Umrandung. Halte das Ende eines Strichs eine halbe Sekunde fest, um eine Gerade oder einen Bogen zu glätten.
 - Drehe die Ansicht seitlich, um auch die Innenkante eines Türbogens mit Guss und Schokolinsen zu verzieren.
 
@@ -37,7 +41,7 @@ Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss sch
 
 ## Messer und Spritzbeutel
 
-- **Selbst** ist die Standardauswahl beim Kleben. Wähle eine lose Platte. Grüne Linien zeigen die Fugen zu Boden, Nachbarwand, Dach oder Brett. Tippe auf die gewünschte Fuge oder ziehe den Spritzbeutel darüber. Das Spiel füllt den Rest der Linie für dich. **Festkleben** verbindet alle markierten Fugen der Platte auf einmal.
+- **Selbst** ist bei jedem neuen Haus voreingestellt. Tippe nach dem Platzieren auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst bei ausgewählter Fuge absetzen und weiterziehen. Erst fertige Fugen werden gespeichert. **Ab jetzt Auto** übernimmt die offenen Fugen der Platte und klebt weitere Platten automatisch.
 - **Auto** klebt neue Bauteile an ihren Kontaktstellen fest. **Ohne** blendet die Klebehilfe aus und stellt Platten lose auf. Mit **Festkleben** kannst du sie später verbinden.
 - **Lösen** entfernt die Verbindungen der ausgewählten Platte. Erst dann lässt sie sich wieder verschieben, drehen oder zuschneiden. Lose Teile bleiben beim Planen aufrecht. **Zierguss** dient ausschließlich zum Verzieren.
 - **Zuschneiden** legt deine Platte auf das Brett. Ziehe das Messer nach links oder stelle die Maße mit den grünen Griffen direkt am Keks ein. Die Schraffur zeigt die Reststücke. Ziehe das Messer über die gestrichelten Linien oder wähle **Schneiden lassen**. Das Spiel setzt die Platte automatisch wieder ein. Für größere Maße bekommst du eine neue Rohplatte. **Abbrechen** verwirft den Zuschnitt.
@@ -45,7 +49,7 @@ Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss sch
 ## Mit Anleitung
 
 1. Wähle **Knusperzelt** für die Variante aus Boden, zwei Dreiecksgiebeln und zwei Dachplatten. Die drei anderen Bausätze haben zusätzlich zwei Seitenwände.
-2. Drücke **Selber bauen** und lege die Bodenplatte auf. Tippe die gestrichelten Kanten an oder ziehe den Spritzbeutel darüber. **Mit Spritzhilfe** füllt die Klebekanten für dich.
+2. Drücke **Selber bauen** und lege die Bodenplatte auf. Ziehe den Spritzbeutel darüber. **Mit Spritzhilfe** füllt die Klebekanten für dich.
 3. Setze das schwebende Bauteil ein. Die Kamera dreht sich für den nächsten Schritt. Nach der letzten Dachhälfte öffnet sich die Dekoration.
 4. Unter **Bauen** kannst du Maße und Teig ändern sowie Fenster, Tür, Zierglasur oder Garten hinzufügen. Unter **Deko** findest du beide Dekosets.
 
