@@ -16,7 +16,7 @@ Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Auch nach U
 
 ## Zurücksetzen
 
-Halte das Zimtzauber-Logo fünf Sekunden gedrückt. Erst mit **Zurücksetzen** löschst du das Haus, den Tutorialstatus und die Toneinstellungen in diesem Browser. Heruntergeladene Häuser bleiben erhalten. Beim nächsten freien Bau erscheint das Tutorial wieder einmal.
+Halte das Zimtzauber-Logo fünf Sekunden gedrückt. Der grüne Ring zeigt die verbleibende Zeit. Lass vorher los, um abzubrechen. Erst mit **Zurücksetzen** löschst du das Haus, den Tutorialstatus und die Toneinstellungen in diesem Browser. Heruntergeladene Häuser bleiben erhalten. Beim nächsten freien Bau erscheint das Tutorial wieder einmal.
 
 ## Vollbild
 

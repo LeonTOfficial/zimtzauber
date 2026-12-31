@@ -749,3 +749,8 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 @media(max-width:760px){
  body.working:not(.intro):not(.guided) main{--shelf:var(--customHeight,min(35dvh,calc(209px + env(safe-area-inset-bottom))))}
 }
+
+.logoMark{display:grid;position:relative;place-items:center;pointer-events:none}
+#startMenu .holdRing{position:absolute;width:calc(100% + 7px);height:auto;opacity:0}
+#startMenu.holding .holdRing{opacity:1;transition:opacity 100ms linear 160ms}
+#startMenu.holding img{transform:scale(.88);transition:transform 100ms ease 160ms}

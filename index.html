@@ -7,11 +7,14 @@
 <meta name="description" content="Baue dein eigenes Lebkuchenhaus in 3D und dekoriere es mit Bonbons, Keksen und handgemalter Glasur.">
 <title>Zimtzauber · Deine 3D-Lebkuchenbackstube</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <header>
- <button class="brand" id="startMenu" title="Startmenü" aria-label="Startmenü"><img src="logo.svg" alt="" width="47" height="47">Zimtzauber</button>
+ <button class="brand" id="startMenu" title="Startmenü" aria-label="Startmenü"><span class="logoMark"><img src="logo.svg" alt="" width="47" height="47"><svg class="holdRing" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-width="3">
+  <circle cx="24" cy="24" r="22" stroke="#e6d5bd"/>
+  <circle cx="24" cy="24" r="22" stroke="#155945" stroke-linecap="round" transform="rotate(-90 24 24)"/>
+ </svg></span>Zimtzauber</button>
  <span class="divider"></span>
  <button id="title" title="Haus umbenennen"><span>Mein Lebkuchenhaus</span><i data-icon="edit"></i></button>
  <div class="spacer"></div>
@@ -63,5 +66,5 @@
 <dialog id="dialog" aria-labelledby="modalHeading"><button id="close" aria-label="Schließen" data-icon="x"></button><div id="modal"></div></dialog>
 <input id="file" type="file" hidden accept=".json,application/json">
 <noscript>Bitte aktiviere JavaScript, um dein Lebkuchenhaus zu bauen.</noscript>
-<script src="bundle.js?v=12"></script>
+<script src="bundle.js?v=13"></script>
 </body></html>
