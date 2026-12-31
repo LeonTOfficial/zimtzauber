@@ -23,7 +23,7 @@ export function refine(pts,f){
 }
 export function outline(ds,s){
  const f=ds.faces[s],b=ds.c.blocks?.find(o=>o.id===Number(s.slice(1)));
- if(f.door)return [[0,0],[0,1]];
+ if(f.edge||f.ridge||f.door)return [[0,0],[0,1]];
  let a=[[-1,0],[1,0]];
  if(b&&tent(b))a.push([(s[0]==='b'?-2:2)*b.tip,1]);
  else if(b?.r||s==='front'||s==='back'){

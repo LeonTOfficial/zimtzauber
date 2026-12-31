@@ -16,6 +16,12 @@ Klicke neben der Musiknote auf das Rahmensymbol oder drücke **F**. Du kannst im
 
 Die Musik startet beim Öffnen, sofern der Browser die automatische Wiedergabe erlaubt. Sonst genügt die erste Berührung oder ein Klick. Über die Musiknote in der Kopfzeile kannst du zwischen „Sternenfenster“ und „Am warmen Ofen“ wechseln. Beide Stücke wechseln auch von selbst. Musik, Spielgeräusche und Kaminfeuer lassen sich einzeln ein- und ausschalten und in der Lautstärke regeln. Die Einstellungen bleiben lokal in diesem Browser gespeichert. Beim Wechsel in einen anderen Tab pausiert der Ton.
 
+## Dachfirst
+
+Auch die schmalen Kanten von Boden, Wänden und Dach kannst du mit Zierguss verzieren. Drehe die Ansicht, bis du die Kante siehst. Mit **Nachziehen** rastet der Guss mittig auf ihr ein.
+
+Bei einem Satteldach rastet die Deko mittig zwischen den Dachhälften ein und liegt waagerecht. Ziehe Zierguss entlang des Firsts oder wähle **Auto** und tippe auf die Mitte, um den ganzen First zu verzieren.
+
 ## Neu in 2.6
 
 - Die beiden Standflächen eines Türbogens lassen sich unabhängig voneinander verkleben.

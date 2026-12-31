@@ -53,7 +53,7 @@ export class Builder {
   if(!b)return;
   const before=this.api.snap();
   const state=this.api.state();
-  state.parts=this.parts.filter(p=>p.s!=='f'+b.id&&p.s!=='b'+b.id&&p.s!=='i'+b.id);
+  state.parts=this.parts.filter(p=>!p.s.startsWith('edge:f'+b.id+':')&&p.s!=='f'+b.id&&p.s!=='b'+b.id&&p.s!=='i'+b.id&&p.s!=='r'+b.id);
   release(b,this.bs);this.bs.splice(this.bs.indexOf(b),1);this.commit(before,null);
  }
  duplicate(){
@@ -63,7 +63,8 @@ export class Builder {
   delete copy.footprint;this.bs.push(copy);glueNew([copy],this.bs,this.pipe,this.glueWidth);
   for(const p of this.parts.slice()){
    if(this.parts.length>=360)break;
-   if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id)this.parts.push({...p,s:p.s[0]+copy.id});
+   if(p.s.startsWith('edge:f'+b.id+':'))this.parts.push({...p,s:'edge:f'+copy.id+':'+p.s.split(':')[2]});
+   else if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id)this.parts.push({...p,s:p.s[0]+copy.id});
   }
   sound('wood');this.commit(before,copy)
  }

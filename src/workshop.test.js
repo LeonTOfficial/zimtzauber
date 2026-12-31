@@ -122,3 +122,47 @@ test('A hand-drawn circle or semicircle snaps in either direction on rectangular
   if(full)assert.deepEqual(clean[0],clean.at(-1));
  }
 });
+
+import {ridges,icingHeight} from './ridge.js';
+import {completeGable} from './freestyle.js';
+test('The ridge is level and centered for rotated gables and ignores lone slopes',()=>{
+ for(const a of [0,37,90,-120]){
+  const front=part('gable',1,{a});
+  const blocks=completeGable(front,[front],false,2.4);
+  const ds={free:true,c:{blocks},faces:{}};
+  blocks.forEach(b=>registerBlock(ds,b));
+  ridges(ds);
+  const strips=Object.values(ds.faces).filter(f=>f.ridge&&f.active);
+  assert.equal(strips.length,1);
+  const f=strips[0];
+  assert.equal(f.z.y,1);
+  assert.ok(Math.abs(f.height-blocks[0].w)<.01);
+  const middle=f.origin.clone().addScaledVector(f.y,f.height/2);
+  assert.ok(Math.abs(middle.x-(blocks[0].x+blocks[1].x)/2)<.01);
+  assert.ok(Math.abs(middle.z-(blocks[0].z+blocks[1].z)/2)<.01);
+  blocks.pop();ridges(ds);
+  assert.ok(!ds.faces['r'+blocks[0].id].active);
+ }
+});
+test('A biscuit is raised only where there is icing under it',()=>{
+ const parts=[{type:'pipe',s:'r3',size:.1,pts:[[0,.8],[0,.25]]}];
+ assert.ok(icingHeight(parts,{s:'r3',y:.37})>.05);
+ assert.equal(icingHeight(parts,{s:'r3',y:.9}),0);
+ assert.equal(icingHeight(parts,{s:'r4',y:.37}),0);
+});
+
+import {crossing} from './edges.js';
+test('The narrow edges cover real plate thickness and meet at the corners',()=>{
+ const ds={faces:{}},wall=part('wall',1,{a:63});
+ registerBlock(ds,wall);
+ const a=ds.faces['edge:f1:0'],b=ds.faces['edge:f1:1'];
+ assert.deepEqual(crossing(a,b),[1,0]);
+ assert.deepEqual(crossing(b,a),[0,1]);
+ assert.ok(a.origin.clone().addScaledVector(a.y,a.height).distanceTo(b.origin)<1e-6);
+ assert.ok(Math.abs(a.width*2-.163)<1e-6);
+ assert.ok(Math.abs(a.z.y+1)<.001);
+ const port=part('port',2);
+ registerBlock(ds,port);
+ assert.ok(!ds.faces['edge:f2:1']);
+ assert.equal(crossing(ds.faces['edge:f2:0'],ds.faces['edge:f2:2']),undefined);
+});

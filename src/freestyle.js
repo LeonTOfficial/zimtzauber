@@ -1,3 +1,4 @@
+import {addEdges} from './edges.js';
 import * as T from 'three';
 import {bakedPanel} from './dough.js';
 import {royalMaterial,icingTube} from './royal.js';
@@ -61,6 +62,7 @@ export function frame(b,back=false){
 }
 export function registerBlock(ds,b){
  ds.faces['f'+b.id]=frame(b);ds.faces['b'+b.id]=frame(b,true);
+ addEdges(ds.faces,'f'+b.id,b.w,tent(b)?0:b.h,tent(b)?b.h:b.r,th,tent(b)?b.tip*b.w:0,b.t==='port');
  if(b.t==='port'){const door=jamb(b);ds.faces['i'+b.id]={...frame(b),door,width:th/2,height:door.length}}
 }
 export function seamsFor(b){

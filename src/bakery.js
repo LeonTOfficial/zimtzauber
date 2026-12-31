@@ -1,3 +1,5 @@
+import {addEdges} from './edges.js';
+import {ridges,icingHeight} from './ridge.js';
 import {zwItems,zwColors,initZimtwerk,makeZimtwerk} from './zimtwerk.js';
 import butterUrl from './media/butter.webp';
 import honeyUrl from './media/honey.webp';
@@ -235,14 +237,17 @@ export function dimensions(c){
  if(c.blocks){
   const ds={W,D,H,A,R:3.47,Z,L,Y,S,C,faces,c,free:true};
   for(let b of c.blocks)registerBlock(ds,b);
-  return ds;
+  ridges(ds);return ds;
  }
  for(let j of [-1,1]){
   face(j===1?'front':'back',[0,0,j*D],[j,0,0],[0,1,0],W,H);
   face(j===1?'right':'left',[j*W,0,0],[0,0,-j],[0,1,0],D,H);
   face(j===1?'roofR':'roofL',[j*(L*C+.164*S),Y-L*S+.164*C,0],[0,0,-j],[-j*C,S,0],Z,L);
  }
- return {W,D,H,A,R,Z,L,Y,S,C,faces,c};
+ for(const key of ['front','back'])addEdges(faces,key,2*W,H,c.r,.179);
+ for(const key of ['left','right'])addEdges(faces,key,2*(D-.168),H,0,.174);
+ for(const key of ['roofR','roofL'])addEdges(faces,key,2*Z,L+.036,0,.164);
+ const ds={W,D,H,A,R,Z,L,Y,S,C,faces,c};ridges(ds);return ds;
 }
 export function placeAnchor(ds,s,x,y,offset=0){
  let f=ds.faces[s];
@@ -437,12 +442,13 @@ export function structure(ds){
  if(ds.c.garden)garden(p,ds);
  return bake(p);
 }
-export function visible(ds,s){if(ds.free)return !!ds.faces[s];return s==='ground'||(!(ds.c.aframe&&(s==='left'||s==='right'))&&ds.c.walls&&(!s.startsWith('roof')||ds.c.roof))}
+export function visible(ds,s){if(ds.free)return !!ds.faces[s];s=ds.faces[s]?.edge||s;return s==='ground'||(!(ds.c.aframe&&(s==='left'||s==='right'))&&ds.c.walls&&(!s.startsWith('roof')||ds.c.roof))}
 export function mount(ds,p,o){
  let {s,x,y,rot,size,type}=p;
  o.position.copy(placeAnchor(ds,s,x,y,-.002));o.quaternion.copy(ds.faces[s].door?jambPose(ds.faces[s],x,y).rot:ds.faces[s].rot);
+ if(ds.faces[s].ridge)o.position.y+=icingHeight(ds.parts,p);
  let tree=type==='pine'||type==='snow'||type==='zw06';
- if((s==='ground'||(ds.free&&ds.faces[s].z.y>.999))&&['man','cat','bear','drop','cane','door','window','mallow','zw08','zw10','zw11','zw12','zw23','zw24'].includes(type)){
+ if(!ds.faces[s].ridge&&!ds.faces[s].edge&&(s==='ground'||(ds.free&&ds.faces[s].z.y>.999))&&['man','cat','bear','drop','cane','door','window','mallow','zw08','zw10','zw11','zw12','zw23','zw24'].includes(type)){
   o.rotation.set(0,rot*pi/180,0);
   o.position.y+=size*.5-.005;
  }else{

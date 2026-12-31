@@ -1,3 +1,5 @@
+import {crossing} from './edges.js';
+import {setupReset} from './reset.js';
 import {sound,setupSound} from './sound.js';
 import {refine,perimeter,nearestBorder} from './piping.js';
 import {openPhoto} from './photo.js';
@@ -167,7 +169,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.7</span></div>';
+  '<span class="buildVersion">Zimtzauber · 2.8</span></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -220,7 +222,7 @@ function choose(k){
 }
 let edgeStyle='free';
 function ice(){
- const hints={free:'Für Geraden, Bögen, Halbkreise und Kreise am Ende kurz stillhalten.',trace:'Fahre dicht an der Kante entlang. Der Guss rastet am Rand ein.',auto:'Tippe auf eine Platte, um ihren Rand zu verzieren.'};
+ const hints={free:'Für Geraden, Bögen, Halbkreise und Kreise am Ende kurz stillhalten.',trace:'Fahre am Rand entlang. Auch auf den schmalen Seiten rastet der Guss ein.',auto:'Tippe auf eine Platte, um ihren Rand zu verzieren.'};
  const styles=brush==='pipe'?'<div class="segments edgeStyle">'+[['free','Freihand'],['trace','Nachziehen'],['auto','Auto']].map(([id,name])=>'<button data-edge="'+id+'" aria-pressed="'+(edgeStyle===id)+'">'+name+'</button>').join('')+'</div><p class="edgeHint">'+hints[edgeStyle]+'</p>':'';
  let icons=['<path d="M5 26 Q13 -1 27 21 T55 11" stroke="#fffdf3" stroke-width="8" fill="none" stroke-linecap="round"/>',Array.from({length:5},(_,i)=>'<circle cx="'+(6+i*12)+'" cy="'+(22+7*Math.cos(i*1.36))+'" r="5.6" fill="#fffdf3"/>').join(''),Array.from({length:18},(_,i)=>'<rect x="-4" y="-2" width="8" height="4" rx="2" fill="'+palette[i%6]+'" transform="translate('+(6+(i*19)%49)+' '+(9+(i*13)%26)+') rotate('+(i*23)+')"/>').join('')];
  panel.innerHTML='<div class="headrow"><h2>Zierguss</h2></div><div class="choices">'+Object.entries(labels).map(([k,l],i)=>'<button data-brush="'+k+'" class="mode '+(k===brush?'active':'')+'"><svg viewBox="0 0 60 42">'+icons[i]+'</svg>'+l+'</button>').join('')+'</div>'+styles+'<div class="settings">'+(brush!=='sprinkles'?colorControl(frost):'')+range('width','Stärke',radius,2,18,1,' mm')+'</div><div class="extra"><h3>Nur zum Verzieren</h3><p class="note">Male mit dem Spritzbeutel auf dein Haus. Zum Festkleben wähle unter „Bauen“ eine Platte und dann „Selbst kleben“.</p><button id="rotateView" class="pill">'+ic('spin')+'Ansicht drehen</button></div>';
@@ -453,7 +455,7 @@ function remove(i){
 function checkLimit(){if(state.parts.length>=360){notice('Auf deinem Haus ist Platz für 360 Verzierungen.');return false}return true}
 function duplicate(){
  if(!part()||!checkLimit())return;
- let prev=snap(),p={...part()};p.x+=p.x>0?-.19:.19;
+ let prev=snap(),p={...part()};if(studio.ds.faces[p.s]?.ridge)p.y=clamp(p.y+(p.y>.5?-.14:.14),0,1);else p.x+=p.x>0?-.19:.19;
  state.parts.push(p);studio.update(p,state.parts.length-1);choosePlaced(state.parts.length-1);record(prev);render()
 }
 function placeable(a){return {...a,type:kind,color:tone,rot:angle,size:num(items[kind][1]*amount/100)}}
@@ -474,7 +476,7 @@ function sparkle(x,y){
  }
 }
 function coords(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
-function pick(x,y,parts=true){return studio.pick(x/stage.clientWidth,y/stage.clientHeight,parts)}
+function pick(x,y,parts=true){return studio.pick(x/stage.clientWidth,y/stage.clientHeight,parts,mode==='deco'||mode==='ice')}
 function gridStart(b,e){
  if(e.button||e.pointerType==='touch')return;
  let ox=e.clientX,oy=e.clientY;
@@ -508,6 +510,7 @@ function begin(e){
  if(document.body.classList.contains('focus'))tool='select';
  studio.clearPreview();
  let {hit,id}=making()||mode==='intro'?{hit:null,id:-1}:pick(x,y);
+ if(mode==='deco'&&tool==='select'&&studio.ds.faces[hit?.s]?.ridge&&state.parts[id]?.pts)id=-1;
  drag={x,y,px:x,py:y,id,hit,type:'orbit',moved:false,button:e.button};
  if(e.button===2||tool==='pan'||e.shiftKey)drag.type='pan';
  else if(making()){
@@ -564,6 +567,15 @@ function move(e){
   if(a){let p=state.parts[g.id];Object.assign(p,a);studio.update(p,g.id)}
  }else if(g.type==='pipe'){
   let a=pick(x,y,false).hit,p=state.parts[g.i];
+  if(a&&p&&a.s!==p.s&&state.parts.length<360&&p.pts.length<420){
+   const f=studio.ds.faces[p.s],next=studio.ds.faces[a.s],joint=crossing(f,next),last=p.pts.at(-1);
+   if(joint&&Math.abs(last[1]-joint[0])*f.height<.42&&Math.abs(a.y-joint[1])*next.height<.42){
+    clearTimeout(g.hold);g.snapped=null;
+    p.pts.push([last[0],joint[0]]);studio.update(p,g.i);
+    p={...p,s:a.s,pts:[[last[0],joint[1]]]};
+    g.i=state.parts.push(p)-1;studio.update(p,g.i);
+   }
+  }
   if(a&&p&&a.s===p.s&&p.pts.length<420){
    if(g.trace)[a.x,a.y]=nearestBorder(studio.ds,a);
    let last=p.pts.at(-1),d=Math.hypot(last[0]-a.x,last[1]-a.y);
@@ -713,7 +725,7 @@ function validate(value){
   let glue=result.glue;if(!Array.isArray(glue)||glue.length!==buildPlan(dimensions(c))[c.step].lines.length||glue.some(row=>!Array.isArray(row)||row.length!==cells||row.some(v=>![1,0].includes(v))))bad();
  }
  if(c.blocks!==undefined&&(!validateBlocks(c.blocks)||c.step!==-1||c.base||c.walls||c.roof))bad();
- const surfaces=c.blocks?['ground',...c.blocks.flatMap(b=>['f'+b.id,'b'+b.id,...(b.t==='port'?['i'+b.id]:[])])]:['front','back','right','left','roofR','roofL','ground'];
+ const surfaces=Object.keys(dimensions(c).faces);
  let count=0;
  for(let p of result.parts){
   if(!surfaces.includes(p.s)||!Number.isInteger(p.color)||!number(p.color,0,6)||!number(p.size,.01,4))bad();
@@ -768,7 +780,9 @@ async function boot(){
  builder=new Builder(studio,{state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,modal,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
- installInputs();setupFiles();rebuild();home();ui();paint();
+ installInputs();setupFiles();
+ setupReset(el('startMenu'),modal,notice,key,()=>!drag&&!builder.drag&&!builder.bench.active&&!staging&&!stamping&&!popup.open);
+ rebuild();home();ui();paint();
  new ResizeObserver(()=>render()).observe(stage);
  matchMedia('(max-width:760px)').addEventListener('change',ui);
  el('loader').hidden=true;started=true;window.ready=true;

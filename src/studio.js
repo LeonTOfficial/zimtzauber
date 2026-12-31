@@ -1,3 +1,4 @@
+import {ridges} from './ridge.js';
 import {freeTile} from './bakery.js';
 import {top,registerBlock,moveTile,surface,jambHit} from './freestyle.js';
 import * as T from 'three';
@@ -121,9 +122,9 @@ export class Studio{
   this.renderer.shadowMap.needsUpdate=true;
  }
  changeTile(state,b,fast=false){
-  registerBlock(this.ds,b);this.syncTiles(state,fast);
+  registerBlock(this.ds,b);if(b.t==='roof')ridges(this.ds);this.syncTiles(state,fast);
   state.parts.forEach((p,i)=>{
-   if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id){
+   if(this.ds.faces[p.s]?.edge==='f'+b.id||p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id||b.t==='roof'&&this.ds.faces[p.s]?.ridge){
     if(p.pts)this.update(p,i);else mount(this.ds,p,this.objects[i])
    }
   });
@@ -135,6 +136,7 @@ export class Studio{
   return r.at((height-r.origin.y)/r.direction.y,V());
  }
  populate(parts){
+  this.ds.parts=parts;
   for(let o of this.objects){this.scene.remove(o);discard(o)}
   this.objects=parts.map((p,i)=>this.make(p,i));
   this.renderer.shadowMap.needsUpdate=true;
@@ -150,6 +152,9 @@ export class Studio{
   const prev=this.objects[i];
   if(prev){this.scene.remove(prev);discard(prev)}
   this.objects[i]=this.make(p,i);
+  if(p.pts&&this.ds.faces[p.s]?.ridge){
+   this.ds.parts.forEach((c,j)=>{if(!c.pts&&c.s===p.s)mount(this.ds,c,this.objects[j])});
+  }
   this.renderer.shadowMap.needsUpdate=true;
  }
  preview(p){
@@ -202,7 +207,7 @@ export class Studio{
   renderer.setRenderTarget(this.target);renderer.render(scene,camera);
   renderer.setRenderTarget(null);renderer.render(post,camera);
  }
- pick(x,y,parts=true){
+ pick(x,y,parts=true,decorate=false){
   this.ray.setFromCamera({x:x*2-1,y:1-y*2},this.camera);
   let nearest=Infinity,hit=null;
   if(this.ds.free){
@@ -213,12 +218,16 @@ export class Studio{
    }
   }
   for(let [s,f] of Object.entries(this.ds.faces)){
-   if(this.ds.free&&s!=='ground')continue;
+   if(f.edge){
+    if(!decorate)continue;
+   }else if(f.ridge){
+    if(!decorate||!f.active)continue;
+   }else if(this.ds.free&&s!=='ground')continue;
    if(!visible(this.ds,s))continue;
    let ray=this.ray.ray,dp=ray.direction.dot(f.z);
    if(dp>=-.001)continue;
    let k=f.origin.clone().add(V(0,this.ds.c.base&&s!=='ground'?.14:0,0)).sub(ray.origin).dot(f.z)/dp;
-   if(k<=0||k>=nearest)continue;
+   if(k<=0||k>=nearest+(f.edge&&hit?.s===f.edge ? .015 : 0))continue;
    let pt=ray.at(k,V());
    if(this.ds.c.base){
     if(s!=='ground')pt.y-=.14;
@@ -230,6 +239,7 @@ export class Studio{
    }else{
     if(Math.abs(a.x)>1||a.y<0||a.y>((s==='front'||s==='back')?2-Math.abs(a.x):1))continue;
    }
+   if(f.ridge)a.x=0;
    nearest=k;hit=a;
   }
   let id=-1;
