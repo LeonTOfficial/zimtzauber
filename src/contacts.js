@@ -133,9 +133,26 @@ export function connections(b,blocks){
 export function locked(b,bs){
  return !!b.glued||bs.some(o=>o.joints?.some(j=>j.id===b.id));
 }
+// A doorway has two separate seams with the same supporting plate.
+// Compare their actual endpoints, including joints saved on the opposite piece.
 export function available(b,bs){
- return connections(b,bs).filter(j=>!b.joints?.some(k=>k.id===j.id)&&
-  !bs.some(o=>o.id===j.id&&o.joints?.some(k=>k.id===b.id))&&(!b.glued||b.joints));
+ if(b.glued&&!b.joints)return [];
+ const f=frame(b);
+ const existing=[];
+ for(const o of bs){
+  if(!o.joints)continue;
+  const other=o===b?f:frame(o);
+  for(const j of o.joints){
+   if(o!==b&&j.id!==b.id)continue;
+   existing.push({id:o===b?j.id:o.id,points:j.line.map(p=>point(other,...p))});
+  }
+ }
+ return connections(b,bs).filter(j=>{
+  const [a,c]=j.line.map(p=>point(f,...p));
+  return !existing.some(({id,points:[p,q]})=>id===j.id&&(
+   a.distanceTo(p)<.09&&c.distanceTo(q)<.09||
+   a.distanceTo(q)<.09&&c.distanceTo(p)<.09));
+ });
 }
 export function bond(b,joins){
  if(!joins.length)return;

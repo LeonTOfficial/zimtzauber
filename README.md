@@ -10,7 +10,13 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 ## Musik & Ton
 
-Die Musik beginnt nach der ersten Interaktion. Über die Musiknote in der Kopfzeile kannst du zwischen „Sternenfenster“ und „Am warmen Ofen“ wechseln. Beide Stücke wechseln auch von selbst. Musik, Spielgeräusche und Kaminfeuer lassen sich einzeln ein- und ausschalten und in der Lautstärke regeln. Die Einstellungen bleiben lokal in diesem Browser gespeichert. Beim Wechsel in einen anderen Tab pausiert der Ton.
+Die Musik startet beim Öffnen, sofern der Browser die automatische Wiedergabe erlaubt. Sonst genügt die erste Berührung oder ein Klick. Über die Musiknote in der Kopfzeile kannst du zwischen „Sternenfenster“ und „Am warmen Ofen“ wechseln. Beide Stücke wechseln auch von selbst. Musik, Spielgeräusche und Kaminfeuer lassen sich einzeln ein- und ausschalten und in der Lautstärke regeln. Die Einstellungen bleiben lokal in diesem Browser gespeichert. Beim Wechsel in einen anderen Tab pausiert der Ton.
+
+## Neu in 2.6
+
+- Die beiden Standflächen eines Türbogens lassen sich unabhängig voneinander verkleben.
+- Zeichne einen Kreis oder Halbkreis und halte zum Glätten am Ende kurz still.
+- Beim Schneiden und Platzieren hörst du sanftere Nahaufnahmen von Kruste und Krümeln.
 
 ## Neu in 2.5
 

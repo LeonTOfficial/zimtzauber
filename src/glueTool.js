@@ -44,7 +44,7 @@ export class GlueTool{
    btn.className='pill primary addMore';
    btn.innerHTML=ic('icing',19)+(this.active?'Kleben beenden':'Selbst kleben');
    btn.onclick=()=>this.active?this.stopTracing():this.start();
-   note.innerHTML='<div><strong>Mit '+names.join(' und ')+' verbinden</strong><br><span id="traceHint">'+(this.active?'Ziehe den Guss über die gestrichelte Linie.':'Tippe auf den Spritzbeutel, um die Fuge zu sehen.')+'</span></div>';
+   note.innerHTML='<div><strong>Mit '+names.join(' und ')+' verbinden</strong><br><span id="traceHint">'+(this.active?(this.targets.length>1?this.targets.length+' offene Fugen · Fahre jede Linie nach.':'Ziehe den Guss über die gestrichelte Linie.'):'Tippe auf den Spritzbeutel, um die Fuge zu sehen.')+'</span></div>';
    if(this.active){
     const auto=document.createElement('button');auto.id='autoNow';auto.className='mini';auto.textContent='Ab jetzt Auto';
     auto.onclick=()=>{host.glue='auto';this.attach(this.targets)};

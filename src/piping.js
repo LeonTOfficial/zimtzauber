@@ -1,8 +1,10 @@
 import {clamp,rd,tent} from './freestyle.js';
 // Fit a quadratic arc in coordinates aligned with the two endpoints.
-// Leave loops and gestures with multiple bends untouched.
+// Leave irregular loops and gestures with multiple bends untouched.
 export function refine(pts,f){
  if(pts.length<3)return;
+ const round=fitRound(pts,f);
+ if(round)return round;
  const [x,y]=pts[0],last=pts.at(-1),w=f.width,h=f.height;
  const dx=(last[0]-x)*w,dy=(last[1]-y)*h,l=dx*dx+dy*dy;
  if(l<.012)return;
@@ -57,4 +59,42 @@ export function perimeter(ds,s){
   for(let j=1;j<=n;j++)pts.push([rd(x+dx*j/n),rd(y+dy*j/n)]);
  }
  return pts;
+}
+
+// Fit in physical surface units so a rectangular biscuit doesn't stretch circles.
+function fitRound(pts,{width:w,height:h}){
+ const n=pts.length;
+ if(n<8)return;
+ const x=pts.reduce((a,p)=>a+p[0],0)*w/n,y=pts.reduce((a,p)=>a+p[1],0)*h/n;
+ const local=pts.map(([u,v])=>[u*w-x,v*h-y]);
+ let xx=0,yy=0,xy=0,xr=0,yr=0;
+ for(const [u,v] of local){
+  const r2=u*u+v*v;
+  xx+=u*u;yy+=v*v;xy+=u*v;xr+=u*r2;yr+=v*r2;
+ }
+ const det=2*(xx*yy-xy*xy);
+ if(det<1e-8)return;
+ const cx=(xr*yy-yr*xy)/det,cy=(yr*xx-xr*xy)/det;
+ const radii=local.map(([u,v])=>Math.hypot(u-cx,v-cy));
+ const radius=radii.reduce((a,b)=>a+b)/n;
+ if(radius<.055||radius>5)return;
+ const errors=radii.map(r=>Math.abs(r/radius-1));
+ if(Math.max(...errors)>.27||errors.reduce((a,e)=>a+e*e,0)/n>.011)return;
+ const angles=local.map(([u,v])=>Math.atan2(v-cy,u-cx));
+ let sweep=0,length=0;
+ for(let i=1;i<n;i++){
+  const diff=angles[i]-angles[i-1],step=Math.atan2(Math.sin(diff),Math.cos(diff));
+  if(Math.abs(step)>1.05)return;
+  sweep+=step;length+=Math.abs(step);
+ }
+ const span=Math.abs(sweep),pi=Math.PI;
+ if(length>span*1.22)return;
+ const full=Math.abs(span-2*pi)<.78;
+ if(!full&&Math.abs(span-pi)>.52)return;
+ const turn=Math.sign(sweep)*(full?2*pi:pi),steps=full?80:40;
+ const start=angles[0]+(sweep-turn)/2;
+ return Array.from({length:steps+1},(_,i)=>{
+  const t=start+turn*i/steps;
+  return [rd((x+cx+radius*Math.cos(t))/w),rd((y+cy+radius*Math.sin(t))/h)];
+ });
 }

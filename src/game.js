@@ -167,7 +167,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.5</span></div>';
+  '<span class="buildVersion">Zimtzauber · 2.6</span></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -220,7 +220,7 @@ function choose(k){
 }
 let edgeStyle='free';
 function ice(){
- const hints={free:'Für eine Gerade oder einen Bogen am Ende kurz stillhalten.',trace:'Fahre dicht an der Kante entlang. Der Guss rastet am Rand ein.',auto:'Tippe auf eine Platte, um ihren Rand zu verzieren.'};
+ const hints={free:'Für Geraden, Bögen, Halbkreise und Kreise am Ende kurz stillhalten.',trace:'Fahre dicht an der Kante entlang. Der Guss rastet am Rand ein.',auto:'Tippe auf eine Platte, um ihren Rand zu verzieren.'};
  const styles=brush==='pipe'?'<div class="segments edgeStyle">'+[['free','Freihand'],['trace','Nachziehen'],['auto','Auto']].map(([id,name])=>'<button data-edge="'+id+'" aria-pressed="'+(edgeStyle===id)+'">'+name+'</button>').join('')+'</div><p class="edgeHint">'+hints[edgeStyle]+'</p>':'';
  let icons=['<path d="M5 26 Q13 -1 27 21 T55 11" stroke="#fffdf3" stroke-width="8" fill="none" stroke-linecap="round"/>',Array.from({length:5},(_,i)=>'<circle cx="'+(6+i*12)+'" cy="'+(22+7*Math.cos(i*1.36))+'" r="5.6" fill="#fffdf3"/>').join(''),Array.from({length:18},(_,i)=>'<rect x="-4" y="-2" width="8" height="4" rx="2" fill="'+palette[i%6]+'" transform="translate('+(6+(i*19)%49)+' '+(9+(i*13)%26)+') rotate('+(i*23)+')"/>').join('')];
  panel.innerHTML='<div class="headrow"><h2>Zierguss</h2></div><div class="choices">'+Object.entries(labels).map(([k,l],i)=>'<button data-brush="'+k+'" class="mode '+(k===brush?'active':'')+'"><svg viewBox="0 0 60 42">'+icons[i]+'</svg>'+l+'</button>').join('')+'</div>'+styles+'<div class="settings">'+(brush!=='sprinkles'?colorControl(frost):'')+range('width','Stärke',radius,2,18,1,' mm')+'</div><div class="extra"><h3>Nur zum Verzieren</h3><p class="note">Male mit dem Spritzbeutel auf dein Haus. Zum Festkleben wähle unter „Bauen“ eine Platte und dann „Selbst kleben“.</p><button id="rotateView" class="pill">'+ic('spin')+'Ansicht drehen</button></div>';
@@ -567,14 +567,16 @@ function move(e){
   if(a&&p&&a.s===p.s&&p.pts.length<420){
    if(g.trace)[a.x,a.y]=nearestBorder(studio.ds,a);
    let last=p.pts.at(-1),d=Math.hypot(last[0]-a.x,last[1]-a.y);
+   if(g.snapped&&Math.hypot(x-g.snapped.x,y-g.snapped.y)<9)return;
    if(d>.009){
+    g.snapped=null;
     sound('cream');p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
     if(p.type==='pipe'&&!g.trace){
      clearTimeout(g.hold);
      g.hold=setTimeout(()=>{
       if(drag!==g||state.parts[g.i]!==p)return;
       const clean=refine(p.pts,studio.ds.faces[p.s]);
-      if(clean){p.pts=clean;studio.update(p,g.i);render();notice('Linie geglättet',950)}
+      if(clean){g.snapped={x,y};p.pts=clean;studio.update(p,g.i);render();notice(clean.length===81?'Kreis geglättet':'Form geglättet',950)}
      },540);
     }
    }
@@ -722,11 +724,12 @@ function setupFiles(){
 }
 async function boot(){
  document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=ic(n.dataset.icon));
+ setupSound(modal,range,setRange,ic);
  await initMaterials();studio=new Studio(canvas);studio.scene.add(wet);
  builder=new Builder(studio,{state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,modal,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
- setupSound(modal,range,setRange,ic);installInputs();setupFiles();rebuild();home();ui();paint();
+ installInputs();setupFiles();rebuild();home();ui();paint();
  new ResizeObserver(()=>render()).observe(stage);
  matchMedia('(max-width:760px)').addEventListener('change',ui);
  el('loader').hidden=true;started=true;window.ready=true;

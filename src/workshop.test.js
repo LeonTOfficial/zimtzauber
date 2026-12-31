@@ -89,3 +89,36 @@ test('Automatic icing uses the chosen diameter and validates saved values',()=>{
  assert.ok(validateBlocks([wall]));
  assert.ok(!validateBlocks([{...wall,glueWidth:50}]));
 });
+
+test('Either foot of a doorway can be glued first and the other survives reload',()=>{
+ for(const y of [0,.163])for(const first of [0,1]){
+  const floor=part('floor',1),door=part('port',2,{a:27,y});
+  const bs=y?[floor,door]:[door];
+  const joins=available(door,bs);
+  assert.equal(joins.length,2);
+  bond(door,[joins[first]]);
+  const restored=JSON.parse(JSON.stringify(bs));
+  const port=restored.at(-1),remaining=available(port,restored);
+  assert.deepEqual(remaining,[joins[1-first]]);
+  if(y)assert.equal(available(restored[0],restored).length,1);
+  bond(port,remaining);
+  assert.deepEqual(available(port,restored),[]);
+  if(y)assert.deepEqual(available(restored[0],restored),[]);
+  assert.ok(validateBlocks(restored));
+ }
+});
+test('A hand-drawn circle or semicircle snaps in either direction on rectangular panels',()=>{
+ const f={width:2,height:1};
+ for(const full of [true,false])for(const sign of [-1,1]){
+  const pts=Array.from({length:31},(_,i)=>{
+   const a=.43+sign*i*(Math.PI*(full?2:1)-.13)/30,r=.31+.025*Math.sin(i*3);
+   return [r*Math.cos(a)/2,.5+r*Math.sin(a)];
+  });
+  const clean=refine(pts,f);
+  assert.equal(clean.length,full?81:41);
+  const mid=40;
+  const [a,b]=clean[0],[c,d]=clean[mid];
+  for(const [x,y] of clean)assert.ok(Math.abs(Math.hypot(2*x-a-c,y-(b+d)/2)-.31)<.012);
+  if(full)assert.deepEqual(clean[0],clean.at(-1));
+ }
+});

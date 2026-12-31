@@ -66,19 +66,20 @@ function unlock(){
 export function sound(name){
  if(!ctx||!settings.effectsOn||!settings.effects||document.hidden)return;
  const now=performance.now();
- if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:65))return;
+ if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:65))return;
  recent[name]=now;
- const variation=.92+Math.random()*.16;
- if(name==='snap')play('click','effects',.58,.72);
- else if(name==='click')play(name,'effects',.74,.93+Math.random()*.52);
- else play(name,'effects',name==='done'?.52:1,['done','camera'].includes(name)?1:variation);
+ const variation=.92+Math.random()*.09;
+ if(name==='snap')play('click','effects',.54,.73);
+ else if(name==='click')play(name,'effects',.78,.85+Math.random()*.23);
+ else play(name,'effects',({done:.52,cut:1.55,wood:1.85})[name]??1,['done','camera'].includes(name)?1:variation);
 }
 export function setupSound(modal,range,setRange,ic){
- for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,unlock,true);
+ for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,unlock,true);
  document.addEventListener('visibilitychange',()=>{
-  if(!ctx)return;
-  if(document.hidden)ctx.suspend().catch(()=>{});else unlock();
+  if(document.hidden)ctx?.suspend().catch(()=>{});else unlock();
  });
+ // Start immediately when autoplay is allowed. A suspended context resumes on input.
+ if(!document.hidden)unlock();
  mix();
  get('sound').onclick=()=>{
   const rows=[['music','Weihnachtsmusik'],['effects','Geräusche'],['fire','Kaminfeuer']];
