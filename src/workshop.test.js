@@ -1,0 +1,91 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createBlock,validateBlocks} from './freestyle.js';
+import {connections,available,locked,release,bond,glueNew} from './contacts.js';
+import {cutPlan} from './cuts.js';
+import {footprints,designRoof,roofDefaults} from './roofs.js';
+const part=(t,id,options={})=>({...createBlock(t,id),glued:false,...options});
+
+test('A wall bonds to a floor and its neighbour. Releasing it clears both references.',()=>{
+ const floor=part('floor',1),wall=part('wall',2,{y:.163}),other=part('wall',3,{a:-90,w:1.2,x:1.3,z:.6,y:.163});
+ const bs=[floor,wall,other];
+ const joins=available(wall,bs);
+ assert.deepEqual(joins.map(j=>j.id),[1,3]);
+ assert.ok(joins[1].line[1][1]===wall.h);
+ bond(wall,joins);assert.deepEqual(available(other,bs).map(j=>j.id),[1]);
+ assert.ok(bs.every(b=>locked(b,bs)));
+ assert.ok(validateBlocks(JSON.parse(JSON.stringify(bs))));
+ release(floor,bs);
+ assert.equal(locked(floor,bs),false);assert.equal(locked(wall,bs),true);
+ release(other,bs);assert.ok(bs.every(b=>!locked(b,bs)));
+});
+test('Floating pieces and projections past the floor edge get no glue',()=>{
+ const floor=part('floor',1,{w:1.2}),b=part('wall',2,{y:.163});
+ const [j]=connections(b,[floor,b]);
+ assert.ok(Math.abs(j.line[1][0]-j.line[0][0])<1.25);
+ b.y=.42;assert.deepEqual(connections(b,[floor,b]),[]);
+ b.y=.163;b.z=1.8;glueNew([b],[floor,b],true);assert.ok(!locked(b,[floor,b]));
+});
+test('Open doors leave a gap between the two runs of icing',()=>{
+ const door=part('port',1);
+ const [a,b]=connections(door,[door]);
+ assert.ok(a.line[1][0]<-.35&&b.line[0][0]>.35);
+});
+test('Saddle and tent roofs attach to the walls and adjacent roof panels',()=>{
+ const walls=[part('wall',1,{w:3,z:-1}),part('wall',2,{x:1.5,a:90,w:2}),part('wall',3,{z:1,w:3}),part('wall',4,{x:-1.5,a:90,w:2})];
+ const [plan]=footprints(walls);
+ for(const kind of ['gable','tent']){
+  const pieces=designRoof(plan,{...roofDefaults(plan),kind},walls);
+  const blocks=[...walls,...pieces];glueNew(pieces,blocks,true);
+  assert.ok(validateBlocks(blocks));assert.ok(pieces.every(b=>locked(b,blocks)));
+  assert.ok(pieces.some(b=>b.joints.some(j=>j.id<=4)));
+  assert.ok(pieces.some(b=>b.joints.some(j=>j.id>4)));
+ }
+});
+test('Offcuts have the requested dimensions, including when both axes change',()=>{
+ const floor=part('floor',1,{w:4.2,h:3.4});
+ for(const w of [.75,1,2.4,3.8,4.19]){
+  const result=cutPlan(floor,{...floor,w,h:2.6});
+  assert.equal(result.paths.length,2);
+  const area=result.paths.reduce((n,{polygon:p})=>n+Math.abs(p.reduce((a,[x,y],i)=>{
+   const [u,v]=p[(i+1)%p.length];return a+x*v-y*u;
+  },0)/2),0);
+  assert.ok(Math.abs(area+w*2.6-floor.w*floor.h)<1e-6);
+ }
+ assert.equal(cutPlan(floor,floor).paths.length,0);
+ assert.ok(cutPlan(floor,{...floor,w:5}).newBlank);
+});
+test('Imported attachments cannot refer to a missing part or invalid seam',()=>{
+ const b=part('wall',1);bond(b,connections(b,[b]));
+ assert.ok(validateBlocks([b]));b.joints[0].id=25;assert.ok(!validateBlocks([b]));
+ b.joints[0].id=0;b.joints[0].line[0][0]=Infinity;assert.ok(!validateBlocks([b]));
+});
+
+import {jambHit,jambPose,registerBlock} from './freestyle.js';
+import {refine,perimeter,nearestBorder} from './piping.js';
+
+test('Holding a stroke preserves the endpoints and distinguishes arcs, lines and loops',()=>{
+ const f={width:1,height:1};
+ assert.deepEqual(refine([[0,0],[.5,.04],[1,0]],f)[20],[.5,0]);
+ assert.deepEqual(refine([[0,0],[.5,.29],[1,0]],f)[20],[.5,.29]);
+ assert.equal(refine([[0,0],[.5,.1],[0,0]],f),undefined);
+});
+test('Door decorations follow both jambs and the arch after rotation',()=>{
+ const b=part('port',1,{a:90}),ds={c:{blocks:[b]},faces:{}};
+ registerBlock(ds,b);
+ for(const y of [.12,.4,.5,.75,.9]){
+  const pose=jambPose(ds.faces.i1,.25,y);
+  assert.deepEqual(jambHit(ds,1,pose.pos),{s:'i1',x:.25,y});
+ }
+ const path=perimeter(ds,'f1');
+ assert.deepEqual(path[0],path.at(-1));
+ assert.ok(path.every(([x,y])=>Math.abs(x)>.2||y>.35));
+ assert.deepEqual(nearestBorder(ds,{s:'i1',x:.65,y:.4}),[0,.4]);
+});
+test('Automatic icing uses the chosen diameter and validates saved values',()=>{
+ const wall=part('wall',1);
+ glueNew([wall],[wall],true,29);
+ assert.equal(wall.glueWidth,29);
+ assert.ok(validateBlocks([wall]));
+ assert.ok(!validateBlocks([{...wall,glueWidth:50}]));
+});

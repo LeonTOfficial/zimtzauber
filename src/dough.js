@@ -6,7 +6,7 @@ const clamp = (x, a, b) => min(b,max(a,x));
 
 // Biscuit local coordinates: +Z glazed side, -Z underside. Shapes share the
 // same silhouette on the two faces, with a plump, gently toasted rolled edge.
-export function bakedPanel(w,h,rise,thick,seed=1,opening=false) {
+export function bakedPanel(w,h,rise,thick,seed=1,opening=false,apex=0,outline=null) {
   const H=h+rise, W=w*.5, S=min(w,H), a=(Number(seed)||0)*.875;
   const radius=min(.075,thick*.455,S*.07,h>0&&rise>0?h*.40:1);
   const lip=radius*.81;
@@ -24,9 +24,10 @@ export function bakedPanel(w,h,rise,thick,seed=1,opening=false) {
   }
   points.push([W,0]);
   if(h>0) points.push([W,h]);
-  if(rise>0) points.push([0,H]);
+  if(rise>0) points.push([apex,H]);
   if(h>0) points.push([-W,h]);
 
+  if(outline)points.splice(0,points.length,...outline);
   // Round each corner using circular tangencies to maintain the correct
   // normals even at the sharp tip of a triangular biscuit.
   const path=[];
@@ -62,7 +63,7 @@ export function bakedPanel(w,h,rise,thick,seed=1,opening=false) {
     const id=position.length/3;
     position.push(x,y,z);
     color.push(c, c*(.84+.16*c), c*(.78+.22*c));
-    uv.push(.04+.92*clamp(x/w+.5,0,1),.04+.92*clamp(y/H,0,1));
+    uv.push(.04+.92*clamp((x-min(-W,apex))/(max(W,apex)-min(-W,apex)),0,1),.04+.92*clamp(y/H,0,1));
     return id;
   }
   const profile=[
@@ -140,7 +141,7 @@ export function bakedPanel(w,h,rise,thick,seed=1,opening=false) {
       position.push(x,y,z);
       color.push(...color.slice(start,start+3));
       normals.push(...normals.slice(start,start+3));
-      uv.push(.04+.92*clamp(x/w+.5,0,1),.04+.92*clamp(y/H,0,1));
+      uv.push(.04+.92*clamp((x-min(-W,apex))/(max(W,apex)-min(-W,apex)),0,1),.04+.92*clamp(y/H,0,1));
     }
     const start=(row===1?0:8)*6*N;
     for(let j=start;j<start+6*N;j++){

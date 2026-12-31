@@ -1,7 +1,7 @@
 import {zwItems,zwColors,initZimtwerk,makeZimtwerk} from './zimtwerk.js';
 import butterUrl from './media/butter.webp';
 import honeyUrl from './media/honey.webp';
-import {registerBlock,top,tile} from './freestyle.js';
+import {jambPose,registerBlock,top,tile} from './freestyle.js';
 import {platter} from './platter.js';
 import {bakedPanel} from './dough.js';
 import {icingTube,royalMaterial} from './royal.js';
@@ -246,6 +246,10 @@ export function dimensions(c){
 }
 export function placeAnchor(ds,s,x,y,offset=0){
  let f=ds.faces[s];
+ if(f.door){
+  const {pos,normal}=jambPose(f,x,y);
+  return pos.addScaledVector(normal,.01+offset);
+ }
  let h=y*f.height;
  if(s!=='ground')offset+=.011;
  let base=ds.c.base&&s!=='ground'?.14:0;
@@ -421,7 +425,12 @@ export function structure(ds){
  }
  let model=group(p,0,c.base?.14:0,0);
  if(c.base&&c.walls){
-  for(const step of plan)if(placed.has(step.id)&&(!step.id.startsWith('roof')||c.roof))for(let line of step.lines)beadLine(model,...line,.106);
+  for(const step of plan)if(placed.has(step.id)&&(!step.id.startsWith('roof')||c.roof))for(let line of step.lines){
+   if(step.id.startsWith('roof')&&line[0][2]===line[1][2]){
+    // Keep the visible bead just outside the rounded gable, below the overhang.
+    beadLine(model,...line.map(([x,y,z])=>[x,y-.032,Math.sign(z)*(ds.D+.032)]),.091);
+   }else beadLine(model,...line,.106);
+  }
   if(placed.has('roofR')&&c.roof)beadLine(model,[0,ds.Y+.159,-ds.Z],[0,ds.Y+.159,ds.Z],.092);
  }
  if(ds.c.walls)lineIcing(model,breads[ds.c.flavor],ds,placed);
@@ -431,7 +440,7 @@ export function structure(ds){
 export function visible(ds,s){if(ds.free)return !!ds.faces[s];return s==='ground'||(!(ds.c.aframe&&(s==='left'||s==='right'))&&ds.c.walls&&(!s.startsWith('roof')||ds.c.roof))}
 export function mount(ds,p,o){
  let {s,x,y,rot,size,type}=p;
- o.position.copy(placeAnchor(ds,s,x,y,-.002));o.quaternion.copy(ds.faces[s].rot);
+ o.position.copy(placeAnchor(ds,s,x,y,-.002));o.quaternion.copy(ds.faces[s].door?jambPose(ds.faces[s],x,y).rot:ds.faces[s].rot);
  let tree=type==='pine'||type==='snow'||type==='zw06';
  if((s==='ground'||(ds.free&&ds.faces[s].z.y>.999))&&['man','cat','bear','drop','cane','door','window','mallow','zw08','zw10','zw11','zw12','zw23','zw24'].includes(type)){
   o.rotation.set(0,rot*pi/180,0);
@@ -440,7 +449,7 @@ export function mount(ds,p,o){
   o.rotateZ(rot*pi/180);
   if(tree)o.rotateX(pi/2);
  }
- let k=size*(type==='door'?.72:type==='window'?1.12:1);o.scale.setScalar(k);
+ let k=size*(type==='door'?.72:type==='window'?1.12:1);o.scale.setScalar(ds.faces[s].door?k*.58:k);
  o.visible=visible(ds,s);
 }
 export function stroke(ds,part){

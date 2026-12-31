@@ -7,18 +7,18 @@
 <meta name="description" content="Baue dein eigenes Lebkuchenhaus in 3D und dekoriere es mit Bonbons, Keksen und handgemalter Glasur.">
 <title>Zimtzauber · Deine 3D-Lebkuchenbackstube</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=6">
 </head>
 <body>
 <header>
- <div class="brand"><img src="logo.svg" alt="" width="47" height="47">Zimtzauber</div>
+ <button class="brand" id="startMenu" title="Startmenü" aria-label="Startmenü"><img src="logo.svg" alt="" width="47" height="47">Zimtzauber</button>
  <span class="divider"></span>
  <button id="title" title="Haus umbenennen"><span>Mein Lebkuchenhaus</span><i data-icon="edit"></i></button>
  <div class="spacer"></div>
  <button id="undo" aria-label="Rückgängig" title="Rückgängig (⌘/Strg + Z)" data-icon="undo"></button>
  <button id="redo" aria-label="Wiederholen" title="Wiederholen (⌘/Strg + Umschalt + Z)" data-icon="redo"></button>
  <span class="divider short"></span>
- <button id="photo" class="pill" aria-label="Foto als PNG speichern"><i data-icon="camera"></i><span>Foto</span></button>
+ <button id="photo" class="pill" aria-label="Foto öffnen"><i data-icon="camera"></i><span>Foto</span></button>
  <button id="save" class="pill primary" aria-label="Speichern und Öffnen"><i data-icon="save"></i><span>Speichern</span></button>
 </header>
 <main>
@@ -29,6 +29,7 @@
    <button id="directFree" class="pill float"><i data-icon="plus"></i>Frei bauen</button>
    <button id="templates" class="pill float"><i data-icon="templates"></i>Vorlagen</button>
    <button id="weather" class="circle float" title="Abendlicht einschalten" aria-label="Abendlicht einschalten" data-icon="moon"></button>
+   <button id="partList" class="pill float" title="Bauteilliste" aria-label="Bauteilliste" hidden><i data-icon="list"></i><span class="listText">Bauteile</span><span id="partCount"></span></button>
   </div>
   <button id="help" class="circle float" title="So geht’s" aria-label="Hilfe" data-icon="help"></button>
   <div class="dock float">
@@ -50,7 +51,7 @@
   <nav aria-label="Bearbeitungsmodus">
     <button id="build"><i data-icon="house"></i>Bauen</button>
     <button id="deco" class="active"><i data-icon="candy"></i>Deko</button>
-    <button id="ice"><i data-icon="icing"></i>Glasur</button>
+    <button id="ice"><i data-icon="icing"></i>Zierguss</button>
   </nav>
   <section id="content"></section>
  </aside>
@@ -59,5 +60,5 @@
 <dialog id="dialog" aria-labelledby="modalHeading"><button id="close" aria-label="Schließen" data-icon="x"></button><div id="modal"></div></dialog>
 <input id="file" type="file" hidden accept=".json,application/json">
 <noscript>Bitte aktiviere JavaScript, um dein Lebkuchenhaus zu bauen.</noscript>
-<script src="bundle.js?v=3"></script>
+<script src="bundle.js?v=6"></script>
 </body></html>

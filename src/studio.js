@@ -1,5 +1,5 @@
 import {freeTile} from './bakery.js';
-import {top,registerBlock,moveTile,surface} from './freestyle.js';
+import {top,registerBlock,moveTile,surface,jambHit} from './freestyle.js';
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {V,anchor,visible,dimensions,object3d,mount,stroke,structure,items,defaultColors,pi,attach} from './bakery.js';
@@ -123,7 +123,7 @@ export class Studio{
  changeTile(state,b,fast=false){
   registerBlock(this.ds,b);this.syncTiles(state,fast);
   state.parts.forEach((p,i)=>{
-   if(p.s==='f'+b.id||p.s==='b'+b.id){
+   if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id){
     if(p.pts)this.update(p,i);else mount(this.ds,p,this.objects[i])
    }
   });
@@ -184,7 +184,7 @@ export class Studio{
     centre.y=(ds.c.step===0?-.18:ds.c.step===1?.71:.98)+this.pan.y;
   }
   if(ds.free){
-   const h=this.drawing?Math.max(3.2,...ds.c.blocks.map(top)):Math.max(2.4,...ds.c.blocks.map(top));
+   const h=this.drawing?Math.max(3.2,this.roofHeight||0,...ds.c.blocks.map(top)):Math.max(2.4,this.roofHeight||0,...ds.c.blocks.map(top));
    span=Math.max(7.85/aspect,this.drawing?8.26:7.18,h*k+3.45*rise+2.55,ds.R*2.35*rise+.65);
    centre.y=(this.drawing?(h*.33-.61)*k-.05:(h*.5-.71)*k)+this.pan.y;
    if(this.drawing){span=Math.max(7.85/aspect,8.35,h*k+3.45*rise+2.55,ds.R*2.35*rise+.65);centre.y=(h*.33-.61)*k-.05+this.pan.y;}
@@ -209,7 +209,7 @@ export class Studio{
    const g=this.ray.intersectObjects(Array.from(this.tiles.values(),a=>a.children[0]),false)[0];
    if(g){
     let id=g.object.userData.block,front=this.ds.faces['f'+id],back=this.ray.ray.direction.dot(front.z)>0;
-    nearest=g.distance;hit=surface(this.ds,(back?'b':'f')+id,g.point);
+    nearest=g.distance;hit=jambHit(this.ds,id,g.point)||surface(this.ds,(back?'b':'f')+id,g.point);
    }
   }
   for(let [s,f] of Object.entries(this.ds.faces)){

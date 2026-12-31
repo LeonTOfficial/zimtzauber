@@ -505,3 +505,166 @@ dialog .pill:not(.primary){background:var(--tile)}
 .working #nozzle,.focus #nozzle,body:not(.sandbox) #nozzle{display:none}
 #stage{overflow:hidden}
 @media(min-width:761px){#grid:has(>[data-kind^=zw]:nth-child(6):last-child){grid-template-rows:repeat(2,minmax(0,1fr));max-height:calc(var(--side)*.99)}}
+
+/* Contextual tools for a built house */
+#partList{border-radius:22px;gap:6px;padding:0 14px;color:var(--red);font-variant-numeric:tabular-nums}
+@media(min-width:1040px){
+ #partCount{display:grid;place-items:center;min-width:23px;height:23px;padding-inline:5px;border-radius:20px;background:#e1eee3;font-size:12px}
+}
+@media(max-width:1039px){.listText{display:none}}
+body:has(.roofForm) #partList{display:none}
+.partRows{display:grid;max-height:62dvh;overflow-y:auto;scrollbar-width:thin;gap:4px;padding:4px;overscroll-behavior:contain}
+.partRow{padding:7px 10px;text-align:left;gap:13px;border-radius:16px}
+.partRow[aria-current=true],.partRow:hover:not(:disabled){background:#e5eee4;color:var(--red)}
+.partRow span{flex:1}
+.partRow strong,.partRow small{display:block}
+.partRow small{font-weight:600;color:#78523d;margin-top:3px;font-size:13px}
+.roofActions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.roofActions button{font-size:13px;padding:0 3px;gap:5px}
+#adaptRoof{background:#e1eee3;color:var(--red);margin-bottom:12px}
+#adaptRoof:hover:not(:disabled){background:#d4e6d8}
+.roofActions #adaptRoof{margin-bottom:0}
+.roofForm{display:grid;gap:18px}
+.roofForm .segments button{height:42px}
+.planSwitch,.tentName{display:flex;align-items:center;color:var(--red);font-weight:800;gap:8px}
+.planSwitch{justify-content:space-between;font-size:14px}
+.planSwitch button{width:34px;height:34px;background:var(--tile)}
+#roofInfo{font-size:14px;color:var(--sub);text-align:center;margin:3px 0 -7px}
+#rotateRoof{min-height:36px;color:var(--red)}
+dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
+#photoFrame{display:grid;justify-items:center;gap:15px}
+#photoPreview{display:block;width:auto;height:auto;max-height:min(49dvh,480px);max-width:100%;border-radius:17px;box-shadow:0 4px 12px #572f1617}
+#photoFrame .segments{width:100%;padding:4px}
+#photoFrame .segments button{height:34px;gap:5px}
+#photoFrame .segments i{display:block;width:14px;aspect-ratio:var(--ratio);border-radius:3px;border:1.6px solid currentColor}
+#photoFrame .segments [data-format="3"] i{width:10px}
+.photoActions{display:flex;gap:9px;width:100%}
+.photoActions .pill{flex:1;margin:0;padding:0 10px}
+#photoError{font-size:14px;margin:0;color:#9e3325}
+@media(max-width:760px){
+ #partList{height:34px;padding:0 9px;gap:4px}
+ .roofForm{gap:9px}
+ .planSwitch{font-size:12px;gap:6px;white-space:nowrap}
+ .planSwitch button{height:31px;width:31px}
+ .roofForm .segments button,#roofApply{height:35px}
+ #roofInfo{font-size:12px;margin:0}
+ .roofForm input[type=range]{margin:1px 0 0}
+ #rotateRoof{min-height:30px}
+ #adaptRoof{margin-bottom:7px}
+ .partRow{padding:6px;gap:8px}
+ dialog:has(.partRows),dialog:has(#photoFrame){padding:20px 16px}
+ #photoFrame{gap:12px}
+ #photoFrame .segments button{padding:0 3px;font-size:12px}
+ .photoActions .pill{font-size:14px}
+}
+@media(max-width:350px){
+ .roofActions button{font-size:12px}
+ .roofActions svg,#photoFrame .segments i{display:none}
+}
+
+@media(max-width:760px) and (max-height:800px){
+ .roofForm{gap:6px}
+ .roofForm:has(#rotateRoof){grid-template-columns:1fr 1fr;align-items:center}
+ .roofForm :is(.field,.segments,.tentName,#roofApply){grid-column:1/-1}
+ #rotateRoof{font-size:12px;gap:4px;padding-inline:3px}
+ #roofInfo{line-height:1.2}
+}
+
+/* The start screen keeps the real, turnable house in view. */
+#startMenu{width:auto;padding:0 6px 0 0}
+#startMenu:hover{background:none;color:var(--red)}
+.intro :is(#title,#undo,#redo,header .divider,#save,.dock,#help,#expand){display:none}
+.intro .entryMenu{margin:auto 0;text-align:center;animation:openMenu .38s ease-out}
+@keyframes openMenu{from{opacity:0;transform:translateY(9px)}}
+@media(min-width:761px){
+ .intro aside:has(.entryMenu){height:fit-content;max-height:calc(100% - var(--gap)*2);margin-block:auto}
+ .intro #content:has(.entryMenu){padding:clamp(22px,3vw,40px) clamp(17px,1.65vw,30px) 18px}
+}
+.menuLabel{font-weight:800;letter-spacing:1.75px;font-size:12px;color:var(--red);text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:8px}
+.menuLabel:before,.menuLabel:after{content:'';height:1px;width:28px;background:#d6b17c}
+.entryMenu h2{font-size:clamp(34px,3.2vw,48px);letter-spacing:-1.6px;margin:12px 0 5px}
+.entryMenu p{margin:0 0 25px;color:#785b46}
+.menuChoices{display:grid;gap:12px}
+.menuChoices button{width:100%;text-align:left;gap:9px;min-height:100px;border-radius:20px;background:#f6e8d5;padding:10px 12px 10px 3px;color:#502b1e;box-shadow:inset 0 0 0 1px #77421c09}
+.menuChoices #emptyStart{color:#fffaf0;background:linear-gradient(115deg,#226851,#104536)}
+.menuChoices #chooseTemplates:hover{background:#f1ddc2}
+.menuChoices button>span:nth-child(2){flex:1}
+.menuChoices b{font:700 clamp(19px,1.7vw,25px)/1.2 Fraunces,Georgia,serif;letter-spacing:-.7px;display:block}
+.entryMenu small{display:block;font:600 13px/1.26 Nunito,sans-serif;opacity:.89;margin-top:3px}
+.menuArt{width:29%;height:78px;position:relative;display:block;transition:transform .28s}
+.menuChoices button:hover .menuArt{transform:translateY(-3px) rotate(-4deg)}
+.menuArt img{width:120%;height:118%;object-fit:contain;position:absolute;inset:-9% -10%;filter:drop-shadow(0 5px 3px #44210835)}
+#emptyStart .menuArt img:first-child{width:94%;inset:10% 1% auto}
+#emptyStart .menuArt img:nth-child(2){width:85%;inset:-18% 0 auto 1%;transform:rotate(-9deg)}
+#emptyStart .menuArt img:last-child{width:48%;inset:0 auto auto 53%;transform:rotate(21deg)}
+#editSample,#resume{margin:17px auto 0;background:none;color:#175746;padding:5px 8px;max-width:100%;font-size:14px;height:auto}
+#resume span{min-width:0;text-align:left}
+#resume small{color:#795539;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:215px}
+.buildVersion{display:block;font-size:11px;color:#927867;letter-spacing:.5px;margin-top:15px}
+#jointNote{display:flex;align-items:center;justify-content:space-between;font-size:13px;gap:6px;color:#235644;padding:10px 11px;background:#e9f1e7;border-radius:12px;margin:9px 0 0}
+#jointNote svg{display:inline;vertical-align:middle}
+#jointNote button{background:var(--paper)}
+.edits:has(input:disabled){opacity:.6}
+#nozzle{z-index:2}
+@media(max-width:760px){
+ .intro #content:has(.entryMenu){display:flex;padding:12px 14px}
+ .menuChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .menuChoices button{flex-direction:column;justify-content:center;min-height:100px;gap:2px;text-align:center;padding:4px 2px 10px;border-radius:16px}
+ .menuChoices button>svg,.menuLabel,.entryMenu p{display:none}
+ .menuChoices b{font-size:19px}
+ .entryMenu small{font-size:12px}
+ .menuArt{width:76px;height:clamp(45px,9dvh,91px)}
+ .entryMenu h2{font-size:27px;margin:0 0 12px}
+ #resume,#editSample{margin:9px auto 0;padding:2px 6px}
+ #resume small{display:inline;margin-left:6px;max-width:135px}
+ .buildVersion{margin-top:5px;font-size:10px}
+ #jointNote{margin:6px 0 0;font-size:12px;padding:6px 9px}
+}
+@media(prefers-reduced-motion:reduce){.intro .entryMenu{animation:none}}
+
+#photoBehind{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#photoPreview{cursor:grab;touch-action:none;max-height:min(44dvh,460px)}
+#photoPreview.panning{cursor:move}
+#photoPreview:active{cursor:grabbing}
+.cameraBar,.cameraBar div{display:flex;align-items:center;gap:4px}
+.cameraBar{width:100%;justify-content:space-between;font-size:13px;color:var(--sub)}
+.cameraBar button{width:34px;height:34px;background:var(--tile);border-radius:11px}
+.cameraBar button[aria-pressed=true]{color:white;background:var(--red)}
+#cutSummary{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:13px;color:var(--sub)}
+#cutSummary strong{font-size:15px;white-space:nowrap;color:var(--red)}
+#cutSummary span{text-align:right}
+.working .benchHint{min-height:3em}
+@media(max-width:760px){
+ .cameraBar{font-size:11.5px;text-align:center}
+ .cameraBar button{width:31px;height:32px}
+ .working .benchHint{margin:5px 0;min-height:2.7em}
+ #cutSummary span{font-size:12px}
+ #cutSummary strong{font-size:14px}
+ .working #content{justify-content:safe center;padding-block:9px}
+}
+.menuChoices #emptyStart{height:auto;align-self:stretch}
+@media(max-width:760px){
+ .menuChoices #emptyStart{padding:4px 2px 10px;gap:2px}
+ .menuChoices #emptyStart .menuArt{transform:translateY(4px)}
+ .menuChoices button>span:nth-child(2){flex:0 0 auto}
+ .entryMenu #resume span{display:flex;align-items:center}
+ .entryMenu #resume small{display:block}
+}
+
+.working header #startMenu{display:flex!important;pointer-events:none}
+#nozzle{touch-action:none}
+
+.fold{margin:8px 0;border-radius:13px;background:#f2e8d9;color:#583b29;padding:0 12px}
+.fold summary{cursor:pointer;font-size:13px;font-weight:650;padding:10px 0}
+.fold summary::marker,.fold summary span{color:#185945}
+.fold[open]{padding-bottom:10px}
+.fold .fields,.fold .field{margin-top:5px}
+#content .headrow .pages{display:flex;font-size:12px;font-weight:650;gap:7px;white-space:nowrap}
+#content .pages button{background:#145744;color:#fff9eb;border-radius:50%;height:31px;width:31px}
+#content .pages button:disabled{opacity:.32}
+#content .pages button:hover{background:#23745b}
+#content .scrollHint{display:none}
+.edgeStyle{margin-top:12px}
+.edgeStyle button{font-size:12px;padding:0 3px}
+.edgeHint{color:var(--sub);font-size:13px;line-height:1.35;margin:7px 0}
+#tutorialDone{width:100%;margin-top:12px}

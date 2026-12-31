@@ -5,6 +5,9 @@ import {royalMaterial,icingTube} from './royal.js';
 const v=(...a)=>new T.Vector3(...a),d=Math.PI/180,th=.163;
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),rd=n=>Math.round(n*1000)/1000;
 export const blockTypes={wall:'Wand',gable:'Giebel',triangle:'Dreieck',port:'Türbogen',floor:'Boden',roof:'Dach'};
+export const thickness=th;
+export const tent=b=>b.t==='roof'&&b.tip!==undefined;
+export const blockLabel=b=>tent(b)?'Zeltdach':blockTypes[b.t];
 export const flat=b=>b.t==='floor'||b.t==='roof';
 export const peak=b=>b.t==='gable'||b.t==='triangle'||b.t==='port';
 export const axis=b=>v(Math.cos(b.a*d),0,-Math.sin(b.a*d));
@@ -33,7 +36,14 @@ export function validateBlocks(bs){
  return bs.every(b=>{
   if(!b||!Number.isSafeInteger(b.id)||b.id<=0||b.id>1e8||seen.has(b.id)||!Object.hasOwn(blockTypes,b.t))return false;
   seen.add(b.id);
+  if(b.glueWidth!==undefined&&(!Number.isFinite(b.glueWidth)||b.glueWidth<12||b.glueWidth>32))return false;
+  if(b.tip!==undefined&&(!tent(b)||!Number.isFinite(b.tip)||Math.abs(b.tip)>2.8))return false;
+  if(b.footprint!==undefined&&(typeof b.footprint!=='string'||b.footprint.length>720||!/^\d+(-\d+)+$/.test(b.footprint)))return false;
   if(![0,1,2].includes(b.flavor)||typeof b.glued!=='boolean')return false;
+  if(b.joints!==undefined&&(!b.glued||!Array.isArray(b.joints)||!b.joints.length||b.joints.length>152||b.joints.some(j=>
+   !j||!Number.isSafeInteger(j.id)||j.id<0||j.id===b.id||j.id&&!bs.some(o=>o?.id===j.id)||
+   !Array.isArray(j.line)||j.line.length!==2||j.line.some(p=>!Array.isArray(p)||p.length!==3||p.some(x=>!Number.isFinite(x)||Math.abs(x)>19))||
+   v(...j.line[0]).distanceTo(v(...j.line[1]))<.05)))return false;
   if(b.partial!==undefined&&(!Array.isArray(b.partial)||b.partial.length!==seamsFor(b).length||b.partial.some(row=>typeof row!=='string'||!/^[01]{64}$/.test(row))))return false;
   const normalized=normalize({...b});
   return ['w','h','r','pitch','x','y','z','a'].every(k=>Number.isFinite(b[k])&&(k==='a'&&b.a===180||Math.abs(normalized[k]-b[k])<.003));
@@ -47,17 +57,22 @@ export function frame(b,back=false){
  else origin.addScaledVector(z,th/2);
  if(back){origin.addScaledVector(z,-th);x.negate();z.negate()}
  const rot=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));
- return {x,y,z,origin,rot,width:b.w/2,height:b.h+b.r};
+ return {x,y,z,origin,rot,width:b.w/2,height:b.h+b.r,limit:tent(b)?Math.max(1,2*Math.abs(b.tip)):1};
 }
 export function registerBlock(ds,b){
  ds.faces['f'+b.id]=frame(b);ds.faces['b'+b.id]=frame(b,true);
+ if(b.t==='port'){const door=jamb(b);ds.faces['i'+b.id]={...frame(b),door,width:th/2,height:door.length}}
 }
 export function seamsFor(b){
+  if(b.joints)return b.joints.map(j=>j.line);
   const seams=[];
   if(!flat(b)){
    if(b.t==='port'){
     const gap=Math.min(.402,b.w*.153,(b.h+b.r)*.187)+.075;seams.push([[-b.w/2,0,-.071],[-gap,0,-.066]],[[gap,0,-.066],[b.w/2,0,-.071]]);
    }else seams.push([[-b.w/2,0,-.083],[b.w/2,0,-.083]]);
+  }else if(tent(b)){
+   for(const j of [-1,1])seams.push([[j*b.w*.49,0,-.065],[b.tip*b.w,b.h,-.065]]);
+   seams.push([[-b.w*.47,.075,-th],[b.w*.47,.075,-th]]);
   }else{
    for(let j of [-1,1])seams.push([[j*b.w*.44,.03,-th],[j*b.w*.44,b.h-.03,-th]]);
    if(b.t==='roof')seams.push([[-b.w/2,b.h-.03,-.076],[b.w/2,b.h-.03,-.076]]);
@@ -74,7 +89,7 @@ export function icedEdges(b,mask){
     let f=t+span*j/n;
     return v(...a).lerp(v(...end),f).add(v(0,.006*Math.sin(f*56),.012*Math.sin(f*38))).toArray();
    });
-   const geo=icingTube(points,.104,Math.max(4,Math.round(44*span)));geo.userData.owned=true;
+   const geo=icingTube(points,b.glueWidth?b.glueWidth/200:b.joints ? .122 : .104,Math.max(4,Math.round(44*span)));geo.userData.owned=true;
    const icing=new T.Mesh(geo,royalMaterial());icing.castShadow=icing.receiveShadow=true;g.add(icing);
   }
  });
@@ -82,7 +97,7 @@ export function icedEdges(b,mask){
 }
 export function tile(b,material){
  let group=new T.Group(),f=frame(b);
- let geom=bakedPanel(b.w,b.h,b.r,th,b.id+53,b.t==='port');
+ let geom=tent(b)?bakedPanel(b.w,0,b.h,th,b.id+53,false,b.tip*b.w):bakedPanel(b.w,b.h,b.r,th,b.id+53,b.t==='port');
  geom.userData.owned=true;
  const o=new T.Mesh(geom,material);o.castShadow=o.receiveShadow=true;o.userData.block=b.id;
  group.add(o);
@@ -94,12 +109,13 @@ export function moveTile(group,b){
 }
 export function surface(ds,s,point){
  let f=ds.faces[s],p=point.clone().sub(f.origin);
- return {s,x:rd(clamp(p.dot(f.x)/f.width,-1,1)),y:rd(clamp(p.dot(f.y)/f.height,0,1))};
+ const limit=f.limit??1;
+ return {s,x:rd(clamp(p.dot(f.x)/f.width,-limit,limit)),y:rd(clamp(p.dot(f.y)/f.height,0,1))};
 }
 export function snapPoint(p,bs,skip,snap=true){
  let out=p.clone();if(!snap)return out;
  out.x=Math.round(out.x*10)/10;out.z=Math.round(out.z*10)/10;
- let best=.18;
+ let best=.205;
  for(const b of bs){
   if(b.id===skip||flat(b))continue;
   for(let end of ends(b)){
@@ -161,4 +177,27 @@ export function completeGable(b,bs,all=false,depth=null){
   add('roof',{x:m.x,z:m.z,y:b.y+b.h-over*Math.tan(pitch),w:Math.abs(span)+.42,h:Math.hypot(b.w/2,b.r)+over/Math.cos(pitch)+th*Math.sin(pitch)*.76,a:b.a+90*j,pitch:pitch/d});
  }
  return added;
+}
+
+// Unroll the jamb and curved lintel into one continuous paintable surface.
+function jamb(b){
+ const H=b.h+b.r,d=Math.min(.402,b.w*.153,H*.187);
+ const v=Math.max(d*.65,Math.min(1.34,H*.55,b.h+b.r*.57,b.w*.74)-d);
+ return {d,v,length:2*v+Math.PI*d};
+}
+export function jambPose(f,x,y){
+ const {d,v,length}=f.door,t=clamp(y,0,1)*length;
+ const a=clamp((t-v)/d,0,Math.PI),c=Math.cos(a),s=Math.sin(a);
+ const normal=f.x.clone().multiplyScalar(c).addScaledVector(f.y,-s);
+ const up=f.x.clone().multiplyScalar(s).addScaledVector(f.y,c);
+ const pos=f.origin.clone().addScaledVector(f.x,-d*c).addScaledVector(f.y,Math.min(t,length-t,v)+d*s).addScaledVector(f.z,(clamp(x,-1,1)-1)*th/2);
+ const rot=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f.z.clone().negate(),up,normal));
+ return {normal,pos,rot};
+}
+export function jambHit(ds,id,point){
+ const f=ds.faces['i'+id];if(!f)return;
+ const p=point.clone().sub(f.origin),x=p.dot(f.x),y=p.dot(f.y),z=p.dot(f.z),{d,v,length}=f.door;
+ if(Math.abs(Math.hypot(x,Math.max(0,y-v))-d)>.054||z>.002||z< -th-.002)return;
+ const t=y<v?(x<0?y:length-y):v+d*Math.atan2(y-v,-x);
+ return {s:'i'+id,x:rd(clamp(1+2*z/th,-1,1)),y:rd(clamp(t/length,0,1))};
 }

@@ -1,34 +1,37 @@
+import {GlueTool} from './glueTool.js';
+import {glueNew,locked,release} from './contacts.js';
+import {RoofTool} from './roofTool.js';
+import {showParts} from './partsList.js';
 import {Bench} from './bench.js';
 import * as T from 'three';
 import {ic} from './icons.js';
-import {axis,blockTypes,clamp,completeGable,createBlock,ends,flat,frame,matching,nextID,normalize,onFloor,peak,rd,segment,snapPoint,turn} from './freestyle.js';
+import {axis,blockLabel,blockTypes,clamp,completeGable,createBlock,ends,flat,frame,matching,nextID,normalize,onFloor,peak,rd,segment,snapPoint,turn} from './freestyle.js';
 const $=q=>document.querySelector(q),get=id=>document.getElementById(id);
 const button=(id,label,icon)=>'<button id="'+id+'" aria-label="'+label+'" title="'+label+'">'+ic(icon,18)+'</button>';
-const types=Object.keys(blockTypes);
+const types=['floor',...Object.keys(blockTypes).filter(t=>t!=='floor')];
 const equal=(object,id)=>+id===object.id;
 const On=(id,fn)=>{get(id).onclick=fn};
 export class Builder {
  constructor(studio,api){
   this.studio=studio;this.api=api;
+  this.glueWidth=22;
+  try{const w=Number(localStorage.getItem('Zimtzauber-Guss'));if(w>=12&&w<=32)this.glueWidth=w}catch{}
   this.active=0;this.armed=null;this.snap=true;this.flavor=0;
   this.panel=get('content');this.stage=get('stage');
   this.layer=document.createElementNS('http://www.w3.org/2000/svg','svg');
   this.layer.id='construction';this.stage.insertBefore(this.layer,get('guide'));
   this.drag=null;this.bench=new Bench(this);
-  this.nozzle=document.createElement('button');this.nozzle.id='nozzle';this.nozzle.hidden=true;
-  this.nozzle.setAttribute('aria-label','Zuckerguss auf diese Kante spritzen');
-  this.nozzle.title='Selbst kleben';this.nozzle.innerHTML=ic('icing',21);
-  this.nozzle.onclick=()=>{if(this.current&&!this.current.glued)this.bench.start(this.current)};
-  this.stage.append(this.nozzle);
+  this.roof=new RoofTool(this);
+  get('partList').onclick=()=>showParts(this);
+  this.gluer=new GlueTool(this);
   this.glue='manual';
   try{const mode=localStorage.getItem('Zimtzauber-Kleben');if(['manual','auto','off'].includes(mode))this.glue=mode}catch{}
  }
  get pipe(){return this.glue==='auto'}
  unglue(b){
   const before=!!b.partial||b.glued;
-  delete b.partial;
-  if(!this.pipe)b.glued=false;
-  return before&&(!this.pipe||!b.glued);
+  delete b.partial;delete b.joints;b.glued=false;
+  return before;
  }
  cutPreview(b,before,field){
   const original=JSON.parse(before).cfg.blocks.find(o=>o.id===b.id);
@@ -41,8 +44,8 @@ export class Builder {
  get bs(){return this.api.state().cfg.blocks}
  get current(){return this.bs?.find(b=>b.id===this.active)}
  get parts(){return this.api.state().parts}
- get editing(){return this.bs&&this.api.mode()==='build'&&!document.body.classList.contains('focus')}
- reset(armed=null){this.active=0;this.armed=armed;this.drag=null;this.layer.innerHTML='';this.buffer=null}
+ get editing(){return !this.roof.active&&this.bs&&this.api.mode()==='build'&&!document.body.classList.contains('focus')}
+ reset(armed=null){this.gluer.stop();this.roof.clear();this.active=0;this.armed=armed;this.drag=null;this.layer.innerHTML='';this.buffer=null}
  arm(t){this.api.select();this.reset(t);this.api.ui();this.panel.scrollTop=0;this.api.render()}
  select(b){this.reset();this.active=b?.id||0;this.api.ui();this.panel.scrollTop=0;this.api.render()}
  commit(before,b){this.api.rebuild();this.api.record(before);this.select(b)}
@@ -50,22 +53,22 @@ export class Builder {
   if(!b)return;
   const before=this.api.snap();
   const state=this.api.state();
-  state.parts=this.parts.filter(p=>p.s!=='f'+b.id&&p.s!=='b'+b.id);
-  this.bs.splice(this.bs.indexOf(b),1);this.commit(before,null);
+  state.parts=this.parts.filter(p=>p.s!=='f'+b.id&&p.s!=='b'+b.id&&p.s!=='i'+b.id);
+  release(b,this.bs);this.bs.splice(this.bs.indexOf(b),1);this.commit(before,null);
  }
  duplicate(){
   let b=this.current;if(!b||this.limit())return;
   const before=this.api.snap(),delta=b.x<0?.42:-.42;
   let copy=normalize({...b,id:nextID(this.bs),x:b.x+delta,z:b.z+.34});
-  this.unglue(copy);this.bs.push(copy);
+  delete copy.footprint;this.bs.push(copy);glueNew([copy],this.bs,this.pipe,this.glueWidth);
   for(const p of this.parts.slice()){
    if(this.parts.length>=360)break;
-   if(p.s==='f'+b.id||p.s==='b'+b.id)this.parts.push({...p,s:p.s[0]+copy.id});
+   if(p.s==='f'+b.id||p.s==='b'+b.id||p.s==='i'+b.id)this.parts.push({...p,s:p.s[0]+copy.id});
   }
   this.commit(before,copy)
  }
- rotate(delta=15){
-  const b=this.current;if(!b)return;
+ rotate(delta=90){
+  const b=this.current;if(!b||locked(b,this.bs))return;
   const prev=this.api.snap();b.a=turn(b.a+delta);
   this.unglue(b);this.studio.changeTile(this.api.state(),b);this.api.record(prev);this.api.render();this.show()
  }
@@ -75,8 +78,7 @@ export class Builder {
   const prev=this.api.snap(),m=matching(b,this.bs);
   let pieces=completeGable(b,this.bs,all,m.found?null:this.depth);
   if(this.limit(pieces.length))return;
-  if(!this.pipe)pieces.forEach(p=>p.glued=false);
-  this.bs.push(...pieces);this.commit(prev,pieces.at(-1));
+  this.bs.push(...pieces);glueNew(pieces,this.bs,this.pipe,this.glueWidth);this.commit(prev,pieces.at(-1));
   this.api.notice(!this.pipe?'Die neuen Platten sind lose aufgestellt.':all?'Jede neue Platte ist einzeln verstellbar.':'Beide Dachhälften sind eingesetzt.');
  }
  point(x,y,h=0){
@@ -89,13 +91,19 @@ export class Builder {
  valid(p){return p&&Math.hypot(p.x,p.z)<this.studio.ds.R-.07}
  handles(b){
   if(!b)return [];
-  return ends(b).map(p=>this.project(p.add(new T.Vector3(0,flat(b)?b.h*Math.sin(b.pitch*Math.PI/180)*.5+.09:.054,0))));
+  let [a,c]=ends(b).map(p=>this.project(p.add(new T.Vector3(0,flat(b)?b.h*Math.sin(b.pitch*Math.PI/180)*.5+.09:.054,0))));
+  if(this.gluer.targets.length&&this.glue!=='off'&&!this.drag){
+   const scale=27/Math.max(1,Math.hypot(c[0]-a[0],c[1]-a[1]));
+   const delta=c.map((n,i)=>(n-a[i])*scale);
+   a=a.map((n,i)=>n-delta[i]);c=c.map((n,i)=>n+delta[i]);
+  }
+  return [a,c];
  }
  endAt(x,y){
   return this.handles(this.current).findIndex(([a,b])=>Math.hypot(x-a,y-b)<18);
  }
  draw(){
-  this.nozzle.hidden=true;
+  this.gluer.btn.hidden=true;
   if(!this.editing){this.layer.innerHTML='';return}
   let b=this.drag?.b||this.current,s='';
   const line=(a,c,color,width,extra='')=>'<path d="M'+a.join(' ')+'L'+c.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" '+extra+'/>';
@@ -106,31 +114,28 @@ export class Builder {
    }
    s+='<g fill="#72432c" opacity=".32">'+grid.join('')+'</g>';
   }
-  if(b&&this.api.tool()==='select'){
+  if(this.gluer.stroke){this.layer.innerHTML='';return}
+  if(b&&this.api.tool()==='select'&&!locked(b,this.bs)){
    const [a,c]=this.handles(b);
-   if(this.glue==='manual'&&!this.drag&&!b.glued){
-    this.nozzle.hidden=false;
-    this.nozzle.style.left=(a[0]+c[0])/2+'px';
-    this.nozzle.style.top=((a[1]+c[1])/2+32)+'px';
-   }
-   if(!(this.drag?.type==='create'&&b.glued&&!flat(b)))s+=line(a,c,'#6e371fa6',5)+line(a,c,'#fff9ec',3)+line(a,c,'#b7352c',2,'stroke-dasharray="4 5"');
+   if((this.drag||!this.gluer.targets.length||this.glue==='off')&&!(this.drag?.type==='create'&&b.glued&&!flat(b)))s+=line(a,c,'#6e371fa6',5)+line(a,c,'#fff9ec',3)+line(a,c,'#b7352c',2,'stroke-dasharray="4 5"');
    for(let [x,y] of [a,c])s+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#fffdf3" stroke="#ab3026" stroke-width="2.5"/><circle cx="'+x+'" cy="'+y+'" r="2" fill="#ab3026"/>';
    if(this.drag){
     let x=(a[0]+c[0])/2,y=(a[1]+c[1])/2+28;
     s+='<rect x="'+(x-37)+'" y="'+(y-14)+'" width="74" height="28" rx="14" fill="#422719"/><text text-anchor="middle" fill="white" x="'+x+'" y="'+(y+5)+'" font-size="13">'+Math.round(b.w*100)+' mm</text>';
    }
   }
-  this.layer.innerHTML=s;
+  this.layer.innerHTML=s+this.gluer.draw(b);
  }
  cursor(x,y,hit){
   if(!this.editing)return 'grab';
   if(this.armed)return this.valid(this.point(x,y))?'crosshair':'grab';
-  if(this.endAt(x,y)>=0)return 'ew-resize';
+  if(this.gluer.hit(x,y))return 'pointer';
+  if(this.endAt(x,y)>=0&&!locked(this.current,this.bs))return 'ew-resize';
   if(hit&&hit.s!=='ground')return 'move';
   return 'grab';
  }
  begin(x,y,hit,erase){
-  const prev=this.api.snap();
+  const prev=this.api.snap();get('toast').hidden=true;
   const under=hit&&hit.s!=='ground'?this.bs.find(b=>equal(b,hit.s.slice(1))):null;
   if(erase){
    if(under)this.remove(under);return true;
@@ -147,11 +152,20 @@ export class Builder {
     if(highest)b.y=highest;
    }
    normalize(b);this.bs.push(b);
+   if(this.pipe&&b.t!=='floor')glueNew([b],this.bs,true,this.glueWidth);
    this.drag={prev,b,x,y,q,type:'create',dirty:false};
    this.studio.changeTile(this.api.state(),b);this.gluePreview(b,x,y);this.api.render();return true;
   }
-  let edge=this.endAt(x,y),b=edge>=0?this.current:under;
+  const joint=this.gluer.hit(x,y);
+  const edge=this.current&&!locked(this.current,this.bs)?this.endAt(x,y):-1;
+  if(joint&&edge<0&&this.current){
+   this.drag={type:'glue',prev,b:this.current};this.gluer.begin(joint);return true;
+  }
+  let b=edge>=0?this.current:under;
   if(!b)return false;
+  if(locked(b,this.bs)){
+   this.select(b);this.drag={type:'locked',b,x,y};return true;
+  }
   this.active=b.id;
   const height=edge>=0?b.y+(flat(b)?b.h*Math.sin(b.pitch*Math.PI/180)*.5+.09:.054):0;
   let q=this.point(x,y,height);
@@ -160,7 +174,7 @@ export class Builder {
   this.api.render();return true;
  }
  gluePreview(b,x,y){
-  if(flat(b)||!b.glued)return;
+  if(flat(b)||!b.glued){get('bag').hidden=true;return}
   const obj=this.studio.tiles.get(b.id).children[0];
   obj.visible=false;
   get('bag').style.left=x+'px';get('bag').style.top=y+'px';get('bag').hidden=false;
@@ -168,21 +182,28 @@ export class Builder {
  settle(b){
   get('bag').hidden=true;
   const tile=this.studio.tiles.get(b.id);
-  if(!tile||flat(b)||!b.glued)return;
+  if(!tile||flat(b))return;
   const cookie=tile.children[0];cookie.visible=true;this.studio.renderer.shadowMap.needsUpdate=true;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const time=performance.now();
   const animate=t=>{
    if(this.studio.tiles.get(b.id)!==tile)return;
-   const f=Math.min(1,(t-time)/240);
-   cookie.position.y=.325*(1-f)**2;
+   const f=Math.min(1,(t-time)/(b.glued?240:440));
+   if(b.glued)cookie.position.y=.325*(1-f)**2;
+   else cookie.rotation.x=.058*Math.sin(f*3*Math.PI)*(1-f)**2;
    if(f<1){requestAnimationFrame(animate);this.api.moving()}
    else{this.studio.renderer.shadowMap.needsUpdate=true;this.api.render()}
   };
   requestAnimationFrame(animate)
  }
  move(x,y){
-  const g=this.drag;if(!g||Math.hypot(g.x-x,g.y-y)<5&&!g.dirty)return;
+  const g=this.drag;
+  if(g?.type==='glue'){this.gluer.trace(x,y);return}
+  if(g?.type==='locked'){
+   if(!g.warned&&Math.hypot(x-g.x,y-g.y)>9){g.warned=true;this.api.notice('Festgeklebt. Zum Verschieben erst lösen.')}
+   return;
+  }
+  if(!g||Math.hypot(g.x-x,g.y-y)<5&&!g.dirty)return;
   const b=g.b,bs=this.bs;
   let p=this.point(x,y,g.height||0);if(!p)return;
   if(Math.hypot(p.x,p.z)>3.36){let a=3.36/Math.hypot(p.x,p.z);p.x*=a;p.z*=a}
@@ -192,7 +213,7 @@ export class Builder {
    if(this.snap){
     pt.x=rd(Math.round(pt.x*20)/20);pt.z=rd(Math.round(pt.z*20)/20);
     const e=ends({...b,x:pt.x,z:pt.z});
-    let min=.145,saved;
+    let min=.20,saved;
     for(const o of bs)if(o!==b&&!flat(o))for(const other of ends(o))for(const start of e){
      let len=Math.hypot(start.x-other.x,start.z-other.z);if(len<min){min=len;saved=other.clone().sub(start)}
     }
@@ -202,6 +223,7 @@ export class Builder {
    if(b.t!=='floor'&&orig.y<=.165&&this.snap)b.y=onFloor(pt,bs);
    normalize(b);
   }else{
+   if(g.type==='resize')p.add(ends(g.orig)[g.edge]).sub(g.q);
    p=snapPoint(p,bs,b.id,this.snap);
    if(g.type==='resize'){
     const original=ends(g.orig);
@@ -209,6 +231,10 @@ export class Builder {
    }else if(b.t==='floor'){
     b.x=(g.q.x+p.x)/2;b.z=(g.q.z+p.z)/2;b.w=Math.abs(p.x-g.q.x);b.h=Math.abs(p.z-g.q.z);normalize(b);
    }else segment(b,g.q,p,this.snap);
+  }
+  if(g.type==='create'){
+   if(!flat(b))b.y=Math.max(onFloor(g.q,bs),onFloor(b,bs));
+   if(this.pipe&&b.t!=='floor')glueNew([b],bs,true,this.glueWidth);
   }
   g.dirty=true;
   const lifted=g.type==='move'&&this.unglue(b);
@@ -218,6 +244,8 @@ export class Builder {
  }
  end(x,y,cancel){
   let g=this.drag;if(!g)return;
+  if(g.type==='glue'){this.drag=null;this.gluer.end(cancel);return}
+  if(g.type==='locked'){this.drag=null;this.api.render();return}
   if(cancel){get('bag').hidden=true;this.drag=null;this.api.restore(g.prev);return}
   if(Math.hypot(x-g.x,y-g.y)>5)this.move(x,y);
   this.drag=null;
@@ -225,16 +253,22 @@ export class Builder {
    if(this.cutPreview(g.b,g.prev,'w'))return;
    this.unglue(g.b);this.studio.changeTile(this.api.state(),g.b)
   }
-  if(g.type==='create')this.settle(g.b);
+  if(g.type==='create'||g.type==='move'&&g.dirty&&this.pipe){
+   glueNew([g.b],this.bs,this.pipe&&g.b.t!=='floor',this.glueWidth);
+   this.studio.changeTile(this.api.state(),g.b);this.settle(g.b)
+  }
   this.api.record(g.prev);this.select(g.b);
  }
  show(){
+  if(this.roof.active){this.roof.show();return}
   const p=this.panel,b=this.current,tool=this.api.tool(),empty=!this.bs.length;
+  const width='<details class="fold"><summary>Klebeguss · <span id="glueSize">'+this.glueWidth+' mm</span></summary>'+this.api.range('glueWidth','Stärke für neue Fugen',this.glueWidth,12,32,1,' mm')+'</details>';
+  const opened=b&&p.querySelector('#sizes[open]')?.dataset.block===String(b.id);
   const h='<div class="headrow"><h2>Frei bauen</h2><button class="mini" id="overhead" title="Zwischen Draufsicht und 3D wechseln">'+ic('fit',17)+(this.studio.elev>1.3?'3D-Ansicht':'Draufsicht')+'</button></div>';
   if(!b){
    const modes='<div class="glueChoice"><strong>Kleben</strong><div class="segments" aria-label="Klebeart">'+[['manual','Selbst'],['auto','Auto'],['off','Ohne']].map(([key,title])=>'<button data-glue="'+key+'" aria-pressed="'+(this.glue===key)+'">'+title+'</button>').join('')+'</div></div>';
-   p.innerHTML=h+modes+'<div class="piecePicker">'+types.map(k=>'<button class="piece '+(this.armed===k?'active':'')+'" data-build="'+k+'" aria-pressed="'+(this.armed===k)+'"><img src="thumbs/panel-'+k+'.png" alt="" draggable="false"><span>'+blockTypes[k]+'</span></button>').join('')+'</div><div class="buildNote">'+ic(this.armed?'icing':'pointer',21)+'<div>'+(
-    tool==='erase'?'Tippe auf die Platte, die du mit ihrer Deko entfernen möchtest.':this.armed?'<b>'+blockTypes[this.armed]+' setzen</b><br>'+(this.armed==='floor'?'Ziehe ein Rechteck aufs Brett.':this.pipe&&this.armed!=='roof'?'Ziehe eine Spur aus Zuckerguss. Die Platte setzt sich darauf.':'Ziehe eine Linie aufs Brett oder tippe für die Standardgröße.')+(this.glue==='manual'?' Danach „Selbst kleben“ wählen.':this.glue==='off'?' Die Platte bleibt lose.':''):empty?'Wähle ein Bauteil. Ziehe dann über das Brett, um es zu platzieren.':'Tippe auf eine Platte, um sie zu ändern. Ziehe eine freie Stelle zum Drehen.')+'</div></div><div class="miniTools"><button class="switch '+(this.snap?'on':'')+'" role="switch" aria-checked="'+this.snap+'" id="snap">Einrasten</button>'+(this.armed?'<button class="mini" id="stopDraw">'+ic('x',15)+'Abbrechen</button>':'<b>'+this.bs.length+' Platten</b>')+'</div><div class="extra"><p class="groupTitle">Teig für neue Platten</p>'+this.flavors(this.flavor)+'</div><button id="emptyBoard" class="pill soft">'+ic('reset')+'Leeres Brett</button>';
+   p.innerHTML=h+modes+width+'<div class="piecePicker">'+types.map(k=>'<button class="piece '+(this.armed===k?'active':'')+'" data-build="'+k+'" aria-pressed="'+(this.armed===k)+'"><img src="thumbs/panel-'+k+'.png" alt="" draggable="false"><span>'+blockTypes[k]+'</span></button>').join('')+'</div><div class="buildNote">'+ic(this.armed?'icing':'pointer',21)+'<div>'+(
+    tool==='erase'?'Tippe auf die Platte, die du mit ihrer Deko entfernen möchtest.':this.armed?'<b>'+blockTypes[this.armed]+' setzen</b><br>'+(this.armed==='floor'?'Tippe aufs Brett oder ziehe ein Rechteck.':this.pipe&&this.armed!=='roof'?'Ziehe eine Spur aus Zuckerguss. Die Platte setzt sich darauf.':'Ziehe eine Linie aufs Brett oder tippe für die Standardgröße.')+(this.armed==='floor'?' Danach kannst du Wände daraufsetzen.':this.glue==='manual'?' Tippe auf die grüne Fuge zum Kleben.':this.glue==='off'?' Die Platte bleibt lose.':''):empty?'Wähle ein Bauteil. Ziehe dann über das Brett, um es zu platzieren.':'Tippe auf eine Platte, um sie zu ändern. Ziehe eine freie Stelle zum Drehen.')+'</div></div><div class="miniTools"><button class="switch '+(this.snap?'on':'')+'" role="switch" aria-checked="'+this.snap+'" id="snap">Einrasten</button>'+(this.armed?'<button class="mini" id="stopDraw">'+ic('x',15)+'Abbrechen</button>':'<b>'+this.bs.length+' Platten</b>')+'</div><div class="extra"><p class="groupTitle">Teig für neue Platten</p>'+this.flavors(this.flavor)+'</div><button id="emptyBoard" class="pill soft">'+ic('reset')+'Leeres Brett</button>';
    p.querySelectorAll('[data-build]').forEach(o=>o.onclick=()=>this.arm(o.dataset.build));
    On('snap',()=>{this.snap=!this.snap;this.show();this.api.render()});
    if(this.armed)On('stopDraw',()=>this.arm(null));
@@ -247,20 +281,20 @@ export class Builder {
   }else{
    let ff=flat(b),r=this.api.range;
    const measure=(k,label,low,hi)=>r('custom-'+k,label,Math.round(b[k]*100),low,hi,1,' mm');
-   const row='<div class="blockTools">'+button('twist','Um 15° drehen','rotate')+button('dupPanel','Kopieren','copy')+button('delPanel','Platte entfernen','trash')+'</div>';
+   const row='<div class="blockTools">'+button('twist','Um 90° drehen','rotate')+button('dupPanel','Kopieren','copy')+button('delPanel','Platte entfernen','trash')+'</div>';
    const mat=matching(b,this.bs);this.depth=2.38;
-   p.innerHTML='<div class="headrow selectedHead"><button id="returnTools" aria-label="Alle Bauteile">'+ic('previous',17)+'</button><h2>'+blockTypes[b.t]+'</h2>'+row+'</div><button class="pill primary addMore" id="addMore">'+ic('plus')+'Weiterbauen</button><div class="plateActions"><button id="cutTile">'+ic('knife',18)+'Zuschneiden</button><button id="seam" class="'+(b.glued?'stuck':'')+'">'+ic(b.glued?'check':'icing',18)+(b.glued?'Kleber lösen':b.partial?'Weiterkleben':'Selbst kleben')+'</button></div><div class="fields edits">'+
+   p.innerHTML='<div class="headrow selectedHead"><button id="returnTools" aria-label="Alle Bauteile">'+ic('previous',17)+'</button><h2>'+blockLabel(b)+'</h2>'+row+'</div><button class="pill primary addMore" id="addMore">'+ic('plus')+'Weiterbauen</button><div class="plateActions"><button id="cutTile">'+ic('knife',18)+'Zuschneiden</button><button id="seam" class="'+(b.glued?'stuck':'')+'">'+ic(b.glued?'check':'icing',18)+(b.glued?'Kleber lösen':b.partial?'Weiterkleben':'Selbst kleben')+'</button></div><div id="jointNote"></div>'+width+'<details id="sizes" data-block="'+b.id+'" class="fold" '+(opened?'open':'')+'><summary>Maße &amp; Position</summary><div class="fields edits">'+
     measure('w','Breite',b.t==='port'?145:35,560)+(b.t==='triangle'?'':measure('h',ff?'Tiefe':'Wandhöhe',b.t==='port'?104:30,560))+
     (peak(b)?measure('r','Giebelhöhe',b.t==='triangle'?53:b.t==='port'?0:5,380):'')+
     (b.t==='roof'?r('custom-pitch','Neigung',b.pitch,0,89,1,'°'):'')+r('custom-a','Drehung',b.a,-180,180,1,'°')+
-    measure('y','Höhe über Brett',0,580)+'</div>'+
+    measure('y','Höhe über Brett',0,580)+'</div></details>'+
     (peak(b)?'<div class="roofOptions">'+(mat.found?'<p>Abstand zum zweiten Giebel · '+Math.round(Math.abs(mat.dist)*100)+' mm</p>':r('depthMate','Haustiefe',238,65,480,1,' mm'))+'<div class="pair"><button id="makeRoof">Dach ergänzen</button><button id="houseAuto">Haus ergänzen</button></div></div>':'')+
-    '<div class="miniTools"><span class="glueState">'+(b.glued?'Festgeklebt':b.partial?'Glasur begonnen':'Lose aufgestellt')+'</span><button class="mini" id="overhead">'+ic('fit',15)+(this.studio.elev>1.3?'3D-Ansicht':'Draufsicht')+'</button></div>'+
+    '<div class="miniTools"><span class="glueState">'+(locked(b,this.bs)?'Festgeklebt':b.partial?'Glasur begonnen':b.t==='floor'?'Bodenplatte':'Lose aufgestellt')+'</span><button class="mini" id="overhead">'+ic('fit',15)+(this.studio.elev>1.3?'3D-Ansicht':'Draufsicht')+'</button></div>'+
     '<div class="extra">'+this.flavors(b.flavor)+'</div><p class="note small">An der Platte ziehen zum Verschieben. Mit den roten Griffen legst du Länge und Richtung fest.</p>';
    On('addMore',()=>this.arm(null));On('returnTools',()=>this.arm(null));
    On('twist',()=>this.rotate());On('dupPanel',()=>this.duplicate());On('delPanel',()=>this.remove(b));
    On('cutTile',()=>this.bench.start(b,{...b}));
-   On('seam',()=>{if(!b.glued){this.bench.start(b);return}let prev=this.api.snap();b.glued=false;delete b.partial;this.commit(prev,b)});
+   this.gluer.show(b);
    if(peak(b)){
     On('makeRoof',()=>this.extend(false));On('houseAuto',()=>this.extend(true));
     if(!mat.found)get('depthMate').oninput=e=>{this.depth=this.api.setRange(e)/100};
@@ -281,7 +315,12 @@ export class Builder {
     };
    }
   }
-  On('overhead',()=>{let s=this.studio;s.yaw=s.elev>1.3?.48:0;s.elev=s.elev>1.3?.55:1.482;s.pan.set(0,0,0);s.zoom=1;this.show();this.api.render()});
+  get('glueWidth').oninput=e=>{
+   this.glueWidth=this.api.setRange(e);get('glueSize').textContent=this.glueWidth+' mm';
+   try{localStorage.setItem('Zimtzauber-Guss',this.glueWidth)}catch{}
+  };
+  if(!this.armed&&tool==='select')this.roof.offer();
+  On('overhead',()=>{let s=this.studio;s.yaw=s.elev>1.3?.48:0;s.elev=s.elev>1.3?.55:1.482;s.pan.set(0,0,0);s.zoom=1;this.show();this.panel.scrollTop=0;this.api.render()});
   p.querySelectorAll('[data-flavor]').forEach(o=>o.onclick=()=>{
    let prev=this.api.snap();this.flavor=Number(o.dataset.flavor);
    if(b){b.flavor=this.flavor;this.studio.changeTile(this.api.state(),b);this.api.record(prev)}

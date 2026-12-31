@@ -8,39 +8,54 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 Öffne `index.html` in einem aktuellen Browser mit WebGL 2. Alle Modelle, Bilder und Schriften sind im Projekt enthalten. Das heruntergeladene Spiel funktioniert offline ohne Konto oder Server.
 
+## Neu in 2.4
+
+- Unter **Maße & Position** findest du die Regler für eine ausgewählte Platte. Der Drehpfeil dreht um 90°.
+- **Klebeguss** stellt die Stärke für neue Verbindungen im freien Modus ein. Bei **Selbst** kannst du grüne Fugen nachziehen oder antippen.
+- **Zierguss** bietet Freihandzeichnen, Nachziehen und eine automatische Umrandung. Halte das Ende eines Strichs eine halbe Sekunde fest, um eine Gerade oder einen Bogen zu glätten.
+- Drehe die Ansicht seitlich, um auch die Innenkante eines Türbogens mit Guss und Schokolinsen zu verzieren.
+
 ## Frei bauen
 
-1. Wähle **Mit leerem Brett starten** oder **Dieses Haus umbauen**. Falls sich ein älteres Haus öffnet, erreichst du das leere Brett über **Frei bauen** und das Honighäuschen unter **Vorlagen**. Sichere ein wichtiges Haus vor dem Wechsel als Projektdatei.
-2. Wähle unter **Kleben** die Arbeitsweise. **Selbst** ist voreingestellt. Auf dem leeren Brett ist die Wand schon ausgewählt. Ziehe eine Linie über das Brett oder tippe für die Standardgröße. Mit **Abbrechen** legst du das Werkzeug weg.
+1. Wähle im Startmenü **Frei bauen** oder **Vorlagen**. Mit **Weiterspielen** öffnest du den letzten gespeicherten Entwurf. Das Zimtzauber-Logo bringt dich zum Startmenü zurück. Sichere ein wichtiges Haus vor dem Wechsel als Projektdatei.
+2. Beim freien Bauen ist **Boden** grün markiert. Erst wenn du aufs Brett tippst oder ein Rechteck ziehst, erscheint die Platte. Wähle **Weiterbauen**, dann **Wand** und ziehe eine Linie auf dem Boden.
 3. Wähle die Platte aus und verschiebe sie. Mit den roten Griffen passt du Länge und Richtung an. Mit **Zuschneiden** bestimmst du die genauen Maße. Du kannst auch direkt die Regler unter **Bauen** nutzen. Für eine geänderte Größe öffnet sich die Schneideansicht. Die Drehung und Höhe über dem Brett lassen sich direkt einstellen. Unter **Weiterbauen** findest du alle sechs Formen und die **Draufsicht**.
 4. Ein Türbogen hat einen offenen Durchgang. Zeichne einen Giebel, ein Dreieck oder einen Türbogen und passe die Haustiefe an. **Dach ergänzen** fügt zwei passende Dachhälften hinzu. **Haus ergänzen** setzt dazu die fehlenden Wände ein. Alle Teile lassen sich anschließend einzeln anpassen. Alternativ zeichnest du jede Dachplatte selbst und wählst ihre Neigung.
 5. Mit **Einrasten** verbinden sich nahe Endpunkte beim Ziehen. Schalte es für beliebige Winkel und Abstände aus. Neue Platten können aus Honig-, Kakao- oder Karamellteig bestehen. Die Klebeart gilt für neue Teile und bleibt in diesem Browser gespeichert, sofern der Browser das erlaubt.
-6. Wechsle zwischen **Bauen**, **Deko** und **Glasur**. Dekorationen auf einer Platte bewegen sich mit ihr. Beim Kopieren der Platte wird ihre Dekoration mitkopiert, solange Platz ist. Elemente auf dem Brett bleiben stehen.
+6. Wechsle zwischen **Bauen**, **Deko** und **Zierguss**. Dekorationen auf einer Platte bewegen sich mit ihr. Beim Kopieren der Platte wird ihre Dekoration mitkopiert, solange Platz ist. Elemente auf dem Brett bleiben stehen.
 
 Pro Entwurf kannst du 72 Platten und 360 einzelne Dekorationen oder Glasurstriche verwenden. Die Teile lassen sich auch überlappend oder schwebend setzen. Die Backstube simuliert keine Statik. Änderungen an einer einzelnen Platte verschieben die benachbarten Platten nicht automatisch.
 
+## Dach und Bauteilliste
+
+Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss schließen. Die Oberkanten müssen auf derselben Höhe liegen. **Dach anpassen** erscheint neben **Weiterbauen**. Bei mehreren geschlossenen Umrissen kannst du in der Vorschau mit den Pfeilen wechseln.
+
+- Bei einem Rechteck kannst du zwischen **Satteldach** und **Zeltdach** wählen, sofern die Maße passen. Beim Satteldach lässt sich der First um 90° drehen. Die beiden Giebeldreiecke werden mitgeliefert.
+- Ein **Zeltdach** besteht aus dreieckigen Platten mit einer gemeinsamen Spitze und passt auch auf viele andere Grundrisse. Bei offenen Wänden, sehr verwinkelten Formen oder extremen Maßen kannst du weiterhin einzelne Dachplatten setzen.
+- Wähle die Dachhöhe und drehe die Ansicht zum Prüfen. **Dach aufsetzen** übernimmt die Teile mit der gewählten Klebeart. Das Kreuz verwirft die Vorschau. **Rückgängig** entfernt das ganze soeben aufgesetzte Dach in einem Schritt. Danach bearbeitest du jedes Teil einzeln.
+- Das **Listensymbol mit der Anzahl** neben dem Lichtschalter öffnet die Bauteilliste. Eine kleine Draufsicht, die Maße und der Klebezustand helfen bei der Auswahl. Tippe auf einen Eintrag, um auch verdeckte Teile zu bearbeiten.
+
 ## Messer und Spritzbeutel
 
-- **Zuschneiden** legt deine Platte auf das Brett. Stell die Breite und Höhe ein, bei einem Giebel auch die Höhe der Spitze. Für größere Maße bekommst du eine neue Rohplatte. Ziehe das Messer über alle gestrichelten Schnittlinien und wähle **Platte einsetzen**. **Schneiden lassen** erledigt beides für dich. Mit **Abbrechen** kehrst du zur bisherigen Größe zurück.
-- **Selbst** stellt die Platte lose auf. Tippe auf den grünen Spritzbeutel an der Kante oder auf **Selbst kleben**. Ziehe weißen Zuckerguss über die gestrichelten Linien, bis alle bedeckt sind. Drücke die Platte anschließend an. Mit **Später weiterkleben** bleibt auch eine halbfertige Klebespur gespeichert. Die Öffnung eines Türbogens bleibt frei.
-- **Auto** legt die Klebespuren für Wände und Dach beim Setzen an. Die Bodenplatte kannst du separat kleben.
-- **Ohne** stellt alle neuen Teile lose auf und blendet den Spritzbeutel im Spielbereich aus. Wenn du später doch eine Platte befestigen möchtest, wähle sie aus und drücke **Selbst kleben**.
-- **Kleber lösen** entfernt die Verbindung. Wenn du eine Platte im Modus **Selbst** oder **Ohne** versetzt oder zuschneidest, musst du sie danach neu ankleben.
+- **Selbst** ist die Standardauswahl beim Kleben. Wähle eine lose Platte. Grüne Linien zeigen die Fugen zu Boden, Nachbarwand, Dach oder Brett. Tippe auf die gewünschte Fuge oder ziehe den Spritzbeutel darüber. Das Spiel füllt den Rest der Linie für dich. **Festkleben** verbindet alle markierten Fugen der Platte auf einmal.
+- **Auto** klebt neue Bauteile an ihren Kontaktstellen fest. **Ohne** blendet die Klebehilfe aus und stellt Platten lose auf. Mit **Festkleben** kannst du sie später verbinden.
+- **Lösen** entfernt die Verbindungen der ausgewählten Platte. Erst dann lässt sie sich wieder verschieben, drehen oder zuschneiden. Lose Teile bleiben beim Planen aufrecht. **Zierguss** dient ausschließlich zum Verzieren.
+- **Zuschneiden** legt deine Platte auf das Brett. Ziehe das Messer nach links oder stelle die Maße mit den grünen Griffen direkt am Keks ein. Die Schraffur zeigt die Reststücke. Ziehe das Messer über die gestrichelten Linien oder wähle **Schneiden lassen**. Das Spiel setzt die Platte automatisch wieder ein. Für größere Maße bekommst du eine neue Rohplatte. **Abbrechen** verwirft den Zuschnitt.
 
 ## Mit Anleitung
 
 1. Wähle **Knusperzelt** für die Variante aus Boden, zwei Dreiecksgiebeln und zwei Dachplatten. Die drei anderen Bausätze haben zusätzlich zwei Seitenwände.
-2. Drücke **Selber bauen** und lege die Bodenplatte auf. Ziehe die Spitze des Spritzbeutels über die gestrichelten Kanten, bis der Balken voll ist. Du kannst absetzen und in beiden Richtungen weitermachen. **Mit Spritzhilfe** füllt die Klebekanten für dich.
+2. Drücke **Selber bauen** und lege die Bodenplatte auf. Tippe die gestrichelten Kanten an oder ziehe den Spritzbeutel darüber. **Mit Spritzhilfe** füllt die Klebekanten für dich.
 3. Setze das schwebende Bauteil ein. Die Kamera dreht sich für den nächsten Schritt. Nach der letzten Dachhälfte öffnet sich die Dekoration.
 4. Unter **Bauen** kannst du Maße und Teig ändern sowie Fenster, Tür, Zierglasur oder Garten hinzufügen. Unter **Deko** findest du beide Dekosets.
 
 ## Dekorieren und speichern
 
-Wähle unter **Deko** zwischen **Klassisch** und **Zimtwerk** mit jeweils 24 3D-Motiven. Jedes Set hat drei Seiten. Auf dem Handy wischst du seitlich durch die Auswahl. Die Zimtwerk-Motive behalten ihre originalen Farben. Tippe auf das Haus oder das Brett, um etwas zu platzieren. Ziehe ein platziertes Motiv zum Verschieben. Ein Klick öffnet seine Werkzeuge. Unter **Glasur** malst du Linien, Tupfen und Streusel direkt auf die Flächen.
+Wähle unter **Deko** zwischen **Klassisch** und **Zimtwerk** mit jeweils 24 3D-Motiven. Jedes Set hat drei Seiten. Auf dem Handy wischst du seitlich durch die Auswahl. Die Zimtwerk-Motive behalten ihre originalen Farben. Tippe auf das Haus oder das Brett, um etwas zu platzieren. Ziehe ein platziertes Motiv zum Verschieben. Ein Klick öffnet seine Werkzeuge. Unter **Zierguss** malst du Linien, Tupfen und Streusel direkt auf die Flächen.
 
-Mit dem Mond wechselst du zum Abendlicht. **Foto** erzeugt ein PNG ohne Bedienoberfläche. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
+Mit dem Mond wechselst du zum Abendlicht. Öffne **Foto** und ziehe direkt auf dem Modell, um es zu drehen. Mit der Hand verschiebst du den Bildausschnitt. Zoome mit zwei Fingern, dem Mausrad oder den Plus- und Minustasten. Der runde Pfeil stellt den ursprünglichen Blickwinkel wieder her. Deine Ansicht beim Bauen bleibt erhalten. Wähle das Originalformat, 1:1, 4:5 oder 9:16. **Foto speichern** lädt die Ansicht als PNG ohne Bedienoberfläche herunter. Auf Geräten, die das Teilen von Bilddateien im Browser unterstützen, erscheint auch **Teilen**. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
 
-Die zuletzt bearbeitete Version bleibt im lokalen Speicher dieses Browsers, sofern dieser das Speichern zulässt. Lokale Dateien und veröffentlichte Seiten haben getrennte Speicherbereiche. Sichere ein wichtiges Haus als `.zimt.json`, bevor du die Seite, das Gerät oder den Browser wechselst. Auch angefangene Klebekanten lassen sich so mitnehmen.
+Die zuletzt bearbeitete Version bleibt im lokalen Speicher dieses Browsers, sofern dieser das Speichern zulässt. Lokale Dateien und veröffentlichte Seiten haben getrennte Speicherbereiche. Sichere ein wichtiges Haus als `.zimt.json`, bevor du die Seite, das Gerät oder den Browser wechselst. Die Verbindungen deiner Platten werden mitgespeichert.
 
 ## Steuerung
 
@@ -71,7 +86,10 @@ Die bearbeitbaren Module liegen in `src/`. Zum erneuten Bündeln installierst du
 
 - `src/game.js` verwaltet Bedienung, Aufbau, Bearbeitung und Dateien.
 - `src/builder.js`, `src/freestyle.js` und `src/example.js` enthalten die Bauwerkzeuge, die Geometrie des freien Hauses und das bearbeitbare Honighäuschen.
-- `src/bench.js` und `src/knife.js` enthalten die Schnitt- und Klebeansicht mit dem 3D-Messer.
+- `src/roofs.js` erkennt Wandzüge und berechnet die Dachplatten. Die Geometrietests laufen im Ordner `src/` mit `node --test roofs.test.js workshop.test.js`.
+- `src/roofTool.js`, `src/partsList.js` und `src/photo.js` steuern Dachvorschau, Bauteilliste und Fotoexport.
+- `src/bench.js`, `src/cuts.js` und `src/knife.js` berechnen und zeigen Zuschnitte mit dem 3D-Messer.
+- `src/contacts.js` und `src/glueTool.js` erkennen Kontaktflächen und steuern den Spritzbeutel.
 - `src/zimtwerk.js` lädt die 24 eingebetteten 3D-Modelle aus `src/media/zimtwerk/`.
 - `src/dough.js`, `src/royal.js` und `src/platter.js` erzeugen die Teigplatten, den Zuckerguss und das Brett.
 - `src/bakery.js` enthält Bausätze, Konstruktion, Materialien und Glasur.
