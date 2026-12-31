@@ -167,7 +167,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.6</span></div>';
+  '<span class="buildVersion">Zimtzauber · 2.7</span></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -620,11 +620,45 @@ function end(e){
 }
 function freeView(){
  let f=document.body.classList.toggle('focus');
- el('expand').innerHTML=ic(f?'shrink':'expand');el('expand').title=f?'Zurück zum Bearbeiten':'Freie Ansicht';
+ const button=el('expand');
+ button.innerHTML=ic(f?'shrink':'eye');
+ button.title=f?'Zurück zum Bearbeiten':'Freie Ansicht';
+ button.setAttribute('aria-label',button.title);
  if(f){selected=-1;tool='select';studio.clearPreview()}
  ui();render();
 }
+// Fullscreen keeps the entire editor and dialogs in the browser's top layer.
+const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+function syncFullscreen(){
+ const button=el('fullscreen'),on=!!fullElement();
+ button.innerHTML=ic(on?'shrink':'expand');
+ button.setAttribute('aria-pressed',String(on));
+ button.setAttribute('aria-label',on?'Vollbild verlassen':'Vollbild');
+ button.title=button.getAttribute('aria-label')+' (F)';
+ render();
+}
+async function toggleFullscreen(){
+ const root=document.documentElement;
+ try{
+  if(fullElement()){
+   const exit=document.exitFullscreen||document.webkitExitFullscreen;
+   await exit.call(document);
+  }else if(root.requestFullscreen){
+   await root.requestFullscreen({navigationUI:'hide'});
+  }else if(root.webkitRequestFullscreen){
+   await root.webkitRequestFullscreen();
+  }else{
+   notice('Dieser Browser unterstützt kein Seitenvollbild.',3600);
+  }
+ }catch{
+  notice('Vollbild ist hier gesperrt. Öffne das Spiel direkt im Browser.',4000);
+ }
+ syncFullscreen();
+}
 function installInputs(){
+ setClick('fullscreen',toggleFullscreen);
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncFullscreen);
+
  canvas.onpointerdown=begin;canvas.onpointermove=move;canvas.onpointerup=canvas.onpointercancel=end;
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerleave=()=>{if(studio.clearPreview())render()};
@@ -641,6 +675,11 @@ function installInputs(){
  setClick('close',()=>popup.close());
  popup.addEventListener('click',e=>{if(e.target===popup&&(e.clientX<popup.getBoundingClientRect().left||e.clientX>popup.getBoundingClientRect().right||e.clientY<popup.getBoundingClientRect().top||e.clientY>popup.getBoundingClientRect().bottom))popup.close()});
  document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&fullElement())return;
+  if(!popup.open&&started&&!drag&&!builder.drag&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.key.toLowerCase()==='f'&&e.target.tagName!=='INPUT'){
+   if(!e.repeat)toggleFullscreen();
+   return;
+  }
   if(builder.bench.active){if(e.key==="Escape")builder.bench.leave(false);return}
   if(popup.open||!started||drag||builder.drag||staging||(e.target.tagName==='INPUT'&&e.key.startsWith('Arrow')))return;
   let k=e.key.toLowerCase(),mod=e.metaKey||e.ctrlKey;

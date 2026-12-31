@@ -683,3 +683,12 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 .nowPlaying{margin-top:18px;color:#145744;font-weight:650;font-size:14px;gap:6px;flex-wrap:wrap}
 .nowPlaying button{margin-left:auto;background:#e6efe6}
 @media(max-width:370px){header .brand{font-size:17px}header .brand img{width:26px}header button,#save,#photo{width:32px}}
+
+#fullscreen[aria-pressed=true]{color:#145744;background:#e6efe6;border-radius:12px}
+@media(max-width:410px){
+ header .brand{font-size:17px}
+ header .brand img{width:26px}
+}
+@media(max-width:345px){
+ body:not(.intro) header .brand{font-size:0;gap:0}
+}

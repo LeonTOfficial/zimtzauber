@@ -8,6 +8,10 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 Öffne `index.html` in einem aktuellen Browser mit WebGL 2. Alle Modelle, Bilder und Schriften sind im Projekt enthalten. Das heruntergeladene Spiel funktioniert offline ohne Konto oder Server.
 
+## Vollbild
+
+Klicke neben der Musiknote auf das Rahmensymbol oder drücke **F**. Du kannst im Vollbild weiterbauen. Mit **Esc**, **F** oder einem zweiten Klick verlässt du das Vollbild. Über das Auge kannst du zusätzlich die Werkzeuge ausblenden.
+
 ## Musik & Ton
 
 Die Musik startet beim Öffnen, sofern der Browser die automatische Wiedergabe erlaubt. Sonst genügt die erste Berührung oder ein Klick. Über die Musiknote in der Kopfzeile kannst du zwischen „Sternenfenster“ und „Am warmen Ofen“ wechseln. Beide Stücke wechseln auch von selbst. Musik, Spielgeräusche und Kaminfeuer lassen sich einzeln ein- und ausschalten und in der Lautstärke regeln. Die Einstellungen bleiben lokal in diesem Browser gespeichert. Beim Wechsel in einen anderen Tab pausiert der Ton.
@@ -80,7 +84,7 @@ Die zuletzt bearbeitete Version bleibt im lokalen Speicher dieses Browsers, sofe
 | Ausgewählte Deko oder Platte entfernen | Löschtaste |
 | Rückgängig und Wiederholen | ⌘/Strg + Z und ⌘/Strg + Umschalt + Z |
 | Speichern | ⌘/Strg + S |
-| Freie Ansicht verlassen | Esc oder das Rahmensymbol |
+| Freie Ansicht verlassen | Esc oder das Symbol für die Rückkehr zum Bearbeiten |
 
 Bei den fertigen Vorlagen steuerst du fest verbaute Verzierungen unter **Bauen**. Frei platzierte Teile und Glasurstriche lassen sich einzeln löschen. Im Modus mit Anleitung rasten die Teile an den vorgegebenen Klebekanten ein.
 
