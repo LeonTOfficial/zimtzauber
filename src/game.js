@@ -1,3 +1,4 @@
+import {setupShelf,tutorial,coach} from './mobile.js';
 import {crossing} from './edges.js';
 import {setupReset} from './reset.js';
 import {sound,setupSound} from './sound.js';
@@ -111,16 +112,10 @@ function welcome(){
  if(welcomed)return;
  welcomed=true;
  try{
-  if(localStorage.getItem('Zimtzauber-Einstieg'))return;
-  localStorage.setItem('Zimtzauber-Einstieg','1');
+  if(localStorage.getItem('Zimtzauber-Einstieg')==='2.9')return;
+  localStorage.setItem('Zimtzauber-Einstieg','2.9');
  }catch{}
- const tips=[
-  ['house','Lege den Boden','Der Boden ist schon ausgewählt. Tippe auf das Brett oder ziehe die Platte auf die gewünschte Größe.'],
-  ['icing','Verbinde die Wände','Wähle „Weiterbauen“ und setze eine Wand. Tippe auf den Spritzbeutel und fahre die grüne Fuge nach. „Auto“ klebt beim Platzieren.'],
-  ['candy','Verziere dein Haus','Unter „Zierguss“ kannst du Kanten nachfahren. Halte am Ende einer Freihandlinie kurz still, um sie zu glätten.']
- ];
- modal('Dein erstes Haus',tips.map(([icon,title,msg])=>'<div class="helpRow">'+ic(icon,22)+'<div><strong>'+title+'</strong><br>'+msg+'</div></div>').join('')+'<button id="tutorialDone" class="pill primary">Losbauen</button>');
- setClick('tutorialDone',()=>popup.close());
+ tutorial(true);coach(builder,mode,state.parts);
 }
 function start(i,assemble){
  if(staging)return;
@@ -142,8 +137,14 @@ function modal(title,html){
  el('modal').innerHTML='<h2 id="modalHeading">'+title+'</h2>'+html;
  if(!popup.open)popup.showModal();
 }
+let rainbow=false,rainbowIndex=0;
+const rainbowTones=[0,3,4,5,2,6,1];
 function colorControl(col){
- return '<div class="field"><strong>Farbe</strong><div class="colors">'+palette.map((c,i)=>'<button aria-label="'+names[i]+'" title="'+names[i]+'" class="color '+(i===1?'light ':'')+(col===i?'active':'')+'" data-col="'+i+'" style="--c:'+c+'" aria-pressed="'+(col===i)+'">'+(col===i?ic('check',16):'')+'</button>').join('')+'</div></div>'
+ const lentil=kind==='lentil'&&mode==='deco';
+ const multi=lentil&&rainbow;
+ if(multi)col=-1;
+ const mix=lentil?'<button id="rainbow" aria-pressed="'+multi+'" title="Farbe nach jeder Schokolinse wechseln"><i></i>Bunt</button>':'';
+ return '<div class="field"><strong>Farbe</strong>'+mix+'<div class="colors">'+palette.map((c,i)=>'<button aria-label="'+names[i]+'" title="'+names[i]+'" class="color '+(i===1?'light ':'')+(col===i?'active':'')+'" data-col="'+i+'" style="--c:'+c+'" aria-pressed="'+(col===i)+'">'+(col===i?ic('check',16):'')+'</button>').join('')+'</div></div>'
 }
 function range(id,label,v,min,max,step,suffix){
  let pos=100*(v-min)/(max-min);
@@ -169,7 +170,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.8</span></div>';
+  '<span class="buildVersion">Zimtzauber · 2.9</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -218,7 +219,7 @@ function deco(){
 }
 let thumbScroll=0;
 function choose(k){
- selected=-1;kind=k;page=pages.findIndex(p=>p.includes(k));angle=0;tone=defaultColors[kind];amount=100;resetTool();
+ selected=-1;kind=k;page=pages.findIndex(p=>p.includes(k));angle=0;tone=k==='lentil'&&rainbow?rainbowTones[rainbowIndex]:defaultColors[kind];amount=100;resetTool();
 }
 let edgeStyle='free';
 function ice(){
@@ -231,9 +232,15 @@ function ice(){
  setClick('rotateView',()=>{studio.yaw+=pi/2;render()});bindControls();
 }
 function bindControls(){
+ if(el('rainbow'))setClick('rainbow',()=>{
+  rainbow=!rainbow;selected=-1;tool='select';
+  if(rainbow)tone=rainbowTones[rainbowIndex];
+  studio.clearPreview();ui();render();
+  if(rainbow)notice('Jede Schokolinse bekommt eine neue Farbe.');
+ });
  panel.querySelectorAll('.color').forEach(b=>b.onclick=()=>{
   let prev=snap();const color=+b.dataset.col;
-  if(mode==='deco')tone=color;else frost=color;
+  if(mode==='deco'){tone=color;if(kind==='lentil')rainbow=false}else frost=color;
   if(part()){part().color=color;studio.update(part(),selected);record(prev)}
   studio.clearPreview();tool='select';ui();render();
  });
@@ -273,6 +280,7 @@ function ui(){
  const old=panel.scrollTop;hud();selectionUI();
  if(making())guideUI();else {clearGuide();({intro,build,deco,ice})[mode]()}
  panel.scrollTop=old;
+ if(mode!=='build')coach(builder,mode,state.parts);
 }
 // The assembly guide is projected from the actual contact edges of each biscuit.
 import {panelPiece} from './bakery.js';
@@ -462,7 +470,12 @@ function placeable(a){return {...a,type:kind,color:tone,rot:angle,size:num(items
 function stamp(a){
  if(!a||!checkLimit())return;
  sound('click');let prev=snap(),p=placeable(a);state.parts.push(p);selected=-1;
+ if(kind==='lentil'&&rainbow){
+  rainbowIndex=(rainbowTones.indexOf(tone)+1)%rainbowTones.length;
+  tone=rainbowTones[rainbowIndex];
+ }
  studio.clearPreview();studio.update(p,state.parts.length-1);record(prev);selectionUI();render();
+ coach(builder,mode,state.parts);
  let pt=placeAnchor(studio.ds,p.s,p.x,p.y).project(studio.camera);
  sparkle((pt.x+1)*stage.clientWidth*.5,(1-pt.y)*stage.clientHeight*.5);
 }
@@ -769,7 +782,9 @@ function setupFiles(){
  };
  setClick('help',()=>{
   let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Die Liste neben dem Lichtschalter öffnet auch verdeckte Teile.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst absetzen und weiterziehen. „Ab jetzt Auto“ klebt diese und weitere Platten. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Die Spritzhilfe kann das Auftragen übernehmen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Tippe auf eine platzierte Deko, um Größe, Farbe oder Drehung zu ändern.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten. Beide Sets mit je 24 Motiven findest du unter „Deko“.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
-  modal('So geht’s',details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
+  const tour=builder.bs?'<button id="tourAgain" class="pill primary">Mitmach-Tutorial starten</button>':'';
+  modal('So geht’s',tour+details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
+  if(tour)setClick('tourAgain',()=>{popup.close();tutorial(true);coach(builder,mode,state.parts)});
   setClick('ok',()=>popup.close());
  });
 }
@@ -780,7 +795,7 @@ async function boot(){
  builder=new Builder(studio,{state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,modal,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
- installInputs();setupFiles();
+ setupShelf();installInputs();setupFiles();
  setupReset(el('startMenu'),modal,notice,key,()=>!drag&&!builder.drag&&!builder.bench.active&&!staging&&!stamping&&!popup.open);
  rebuild();home();ui();paint();
  new ResizeObserver(()=>render()).observe(stage);

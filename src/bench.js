@@ -1,3 +1,4 @@
+import {small} from './mobile.js';
 import {sound} from './sound.js';
 import * as T from 'three';
 import {ic} from './icons.js';
@@ -114,7 +115,7 @@ export class Bench{
   btn.innerHTML=ic('knife',19)+(this.busy?'Schneide …':plan.changed?'Schneiden lassen':'Schnitt festlegen');
   btn.disabled=this.busy||!plan.changed;
   get('benchReset').disabled=this.busy||!plan.changed;
-  this.panel.querySelector('.benchHint').textContent=plan.changed?'Ziehe das Messer über die Linie oder tippe auf „Schneiden lassen“. Schraffiertes fällt weg.':'Ziehe das Messer nach links oder ändere die Maße mit den grünen Griffen.';
+  this.panel.querySelector('.benchHint').textContent=this.busy?'Der Lebkuchen wird zugeschnitten …':this.paths.length?'2 · Messer vor und zurück bewegen.':'1 · Zieh das Messer nach links.';
  }
  coords(e){const r=this.pad.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
  down(e){
@@ -126,6 +127,10 @@ export class Bench{
    const t=this.along(p,a,b),d=dist(mix(a,b,t),p);
    if(d<min){min=d;line={i,t}}
   });
+  if(this.cue&&dist(this.cue,p)<25){
+   hit=this.paths.length?null:{key:'w'};
+   line={i:this.paths.findIndex(o=>o.amount<1),t:0};
+  }
   if(!hit&&!line&&this.knife.visible){
    const ray=this.studio.ray;
    ray.setFromCamera({x:p[0]*2/this.pad.clientWidth-1,y:1-p[1]*2/this.pad.clientHeight},this.studio.camera);
@@ -140,8 +145,7 @@ export class Bench{
   if(line&&!hit){
    const path=this.paths[line.i];if(!path.amount)path.reverse=line.t>.5;
    this.finger.i=line.i;
-   this.finger.offset=dist(p,mix(...this.screen[line.i],line.t))>32?p.map((x,i)=>x-this.screen[line.i][0][i]):[0,0];
-   this.move(e);
+   this.finger.last=p;
   }
   this.api.render();
  }
@@ -159,9 +163,15 @@ export class Bench{
    const d=g.size==='w'?p[0]-g.p[0]:g.p[1]-p[1];
    this.change(g.size,g.value+d/g.scale);return;
   }
-  const path=this.paths[g.i],t=this.along(p.map((x,i)=>x-g.offset[i]),...this.screen[g.i]);
+  // Count travel along the cut in either direction, ignoring sideways motion.
+  const path=this.paths[g.i],[a,b]=this.screen[g.i],dx=b[0]-a[0],dy=b[1]-a[1];
+  const length=Math.hypot(dx,dy)||1;
+  const travel=Math.abs((p[0]-g.last[0])*dx+(p[1]-g.last[1])*dy)/length;
+  if(travel<1)return;
+  g.last=p;
   if(!path.amount)sound('cut');
-  path.amount=Math.max(path.amount,path.reverse?1-t:t);
+  path.amount=Math.min(1,path.amount+travel*1.1/length);
+  if(path.amount>.96)path.amount=1;
   this.tip={i:g.i,t:path.reverse?1-path.amount:path.amount};
   this.api.render();
  }
@@ -173,7 +183,9 @@ export class Bench{
   if(g.size){
    this.center=[this.plan.W/2,this.plan.H/2];this.board.position.set(-this.center[0],.176,this.center[1]);
    this.board.updateMatrixWorld(true);
-  }else if(e.type==='pointerup')this.automatic(g.i);
+  }else if(this.paths.every(path=>path.amount>=1)){
+   this.busy=true;this.update();this.finish();
+  }else this.update();
   this.api.render();
  }
  automatic(only){
@@ -209,7 +221,7 @@ export class Bench{
   c.zoom=distance*fov/span;c.updateProjectionMatrix();c.updateMatrixWorld();
   s.uniforms.plane.value.set(fov*c.aspect/c.zoom,fov/c.zoom);
   this.screen=this.paths.map(({a,c})=>[this.project(a),this.project(c)]);
-  this.guides();this.blade();s.render(!!this.busy||!!this.finger);
+  this.blade();this.guides();s.render(!!this.busy||!!this.finger);
  }
  project(p){return this.host.project(p.clone().applyMatrix4(this.board.matrixWorld))}
  guides(){
@@ -225,6 +237,11 @@ export class Bench{
   }
   const handle=(key,x,y)=>{
    const p=this.project(point([x,y])),horizontal=key==='w';
+   if(this.paths.length){
+    // Leave the dashed knife track clear, including on narrow screens.
+    if(horizontal)p[0]+=p[0]>this.pad.clientWidth-65?-45:45;
+    else p[1]+=p[1]<65?45:-45;
+   }
    this.handles.push({key,p});
    svg+='<g data-grip="'+key+'" transform="translate('+p.join(' ')+')"><circle r="15" fill="#144f40" stroke="#fffbee" stroke-width="2.5"/><path d="M-8 0H8M-4-4L-8 0L-4 4M4-4L8 0L4 4" stroke="white" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" transform="rotate('+(horizontal?0:90)+')"/></g>';
   };
@@ -239,7 +256,16 @@ export class Bench{
    p[1]=clamp(p[1],15,this.pad.clientHeight-15);
    svg+='<g transform="translate('+p.join(' ')+')"><rect x="-32" y="-12" width="64" height="24" rx="12" fill="#44241cde"/><text y="4.3" text-anchor="middle" fill="#fffaee" font-size="12" font-weight="800">'+t+'</text></g>';
   };
-  if(!this.busy){label(w*.5,-29/this.scale,mm(w));label(-43/this.scale,h*.5,mm(h))}
+  if(!this.busy&&!small()){label(w*.5,-29/this.scale,mm(w));label(-43/this.scale,h*.5,mm(h))}
+  this.cue=null;
+  if(!this.finger&&!this.busy&&this.knife.visible){
+   const grip=this.host.project(this.knife.localToWorld(V(1.02,.16,0)));
+   const x=clamp(grip[0],34,this.pad.clientWidth-34),y=clamp(grip[1],34,this.pad.clientHeight-34);
+   this.cue=[x,y];
+   const cut=this.screen[this.paths.findIndex(p=>p.amount<1)];
+   const angle=cut?Math.atan2(cut[1][1]-cut[0][1],cut[1][0]-cut[0][0])*180/Math.PI:0;
+   svg+='<g class="knifeCue" transform="translate('+x+' '+y+') rotate('+angle+')"><g class="slide"><rect x="-29" y="-13" width="58" height="26" rx="13" fill="#144f40" stroke="#fff9ee" stroke-width="2"/><circle r="6" fill="#fff9ee"/><path d="M-14 -5L-20 0L-14 5'+(cut?'M14 -5L20 0L14 5':'M19 -5L13 0L19 5')+'" stroke="white" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g>';
+  }
   this.host.layer.innerHTML=svg;
  }
  blade(){
@@ -288,6 +314,6 @@ export class Bench{
   }
   this.host.commit(prev,b);this.host.panel.scrollTop=0;
   this.studio.renderer.shadowMap.needsUpdate=true;
-  if(apply)this.api.notice('Zugeschnitten · '+measure(b));
+  if(apply)this.api.notice(small()?'Zugeschnitten':'Zugeschnitten · '+measure(b));
  }
 }

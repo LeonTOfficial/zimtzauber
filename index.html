@@ -7,7 +7,7 @@
 <meta name="description" content="Baue dein eigenes Lebkuchenhaus in 3D und dekoriere es mit Bonbons, Keksen und handgemalter Glasur.">
 <title>Zimtzauber · Deine 3D-Lebkuchenbackstube</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <header>
@@ -50,6 +50,7 @@
   <div id="toast" role="status" hidden></div>
  </div>
  <aside class="float" aria-label="Werkzeuge">
+  <button id="trayBar" aria-label="Werkzeugleiste verschieben oder einklappen" aria-expanded="true" aria-controls="content"><span></span></button>
   <nav aria-label="Bearbeitungsmodus">
     <button id="build"><i data-icon="house"></i>Bauen</button>
     <button id="deco" class="active"><i data-icon="candy"></i>Deko</button>
@@ -62,5 +63,5 @@
 <dialog id="dialog" aria-labelledby="modalHeading"><button id="close" aria-label="Schließen" data-icon="x"></button><div id="modal"></div></dialog>
 <input id="file" type="file" hidden accept=".json,application/json">
 <noscript>Bitte aktiviere JavaScript, um dein Lebkuchenhaus zu bauen.</noscript>
-<script src="bundle.js?v=10"></script>
+<script src="bundle.js?v=11"></script>
 </body></html>

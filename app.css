@@ -667,7 +667,6 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 .edgeStyle{margin-top:12px}
 .edgeStyle button{font-size:12px;padding:0 3px}
 .edgeHint{color:var(--sub);font-size:13px;line-height:1.35;margin:7px 0}
-#tutorialDone{width:100%;margin-top:12px}
 #autoNow{flex:none;color:#145744}
 #seam.primary{width:100%}
 #sound{position:relative;color:#145744}
@@ -691,4 +690,62 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 }
 @media(max-width:345px){
  body:not(.intro) header .brand{font-size:0;gap:0}
+}
+
+/* Mobile Werkbank und Mitmach-Tutorial */
+#trayBar,#content #adjust{display:none}
+.precision{display:contents}
+.githubLink,.buildVersion{display:inline-flex;align-items:center;font-size:12px;margin:9px 5px 0}
+.githubLink{color:#155a46;font-weight:750;text-decoration:none;min-height:32px}
+.githubLink:hover{text-decoration:underline}
+#rainbow{margin-left:10px;font-size:13px;border:1px solid #dacbb7;padding:5px 10px;gap:6px;border-radius:20px}
+#rainbow i{width:18px;height:18px;border-radius:50%;background:conic-gradient(#db3343,#ffc135,#38ac60,#328cec,#9a5cc8,#db3343);box-shadow:inset 0 1px 3px #fff8}
+#rainbow[aria-pressed=true],#content #adjust[aria-expanded=true]{background:#145744;color:white}
+#coach{display:flex;align-items:center;gap:10px;position:absolute;z-index:6;top:76px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;color:#553525;background:#fff9edf7;border-radius:18px;box-shadow:0 4px 20px #34190430;padding:4px 5px 4px 9px;font-size:14px;line-height:1.32;pointer-events:none}
+#coach b{flex:none;color:white;background:#165944;padding:7px 9px;border-radius:15px;font-size:12px}
+#coach strong{color:#154d3f;font-size:15px}
+#tutorialDone{pointer-events:auto;font-size:16px;min-width:36px;min-height:38px;color:#155642;margin-left:auto}
+.working #coach,.focus #coach,body:has(.roofForm) #coach{display:none}
+.guidedTarget{outline:3px solid #e5a331;outline-offset:-3px}
+.working .benchHint{color:#175540;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .knifeCue .slide{animation:sawHint 1.15s ease-in-out infinite alternate}
+ .guidedTarget{animation:nextHint 1s ease-in-out infinite alternate}
+}
+@keyframes sawHint{from{transform:translateX(4px)}to{transform:translateX(-7px)}}
+@keyframes nextHint{to{outline-color:#ffc964;outline-offset:-5px}}
+@media(max-width:760px){
+ body:not(.intro):not(.guided) main{--shelf:var(--customHeight,min(40dvh,385px))}
+ body:not(.intro):not(.guided) #trayBar{display:flex;flex:none;width:100%;height:25px;touch-action:none;cursor:ns-resize}
+ #trayBar span{background:#b49c83;width:46px;height:5px;border-radius:5px}
+ aside nav{touch-action:none;padding:0 12px 6px}
+ aside{flex:none}
+ #content #adjust{display:flex;width:35px;height:34px;background:#efe2cf;color:#165944}
+ .precision:not(.expanded){display:none}
+ #coach{top:51px;font-size:12px;gap:7px;padding:2px 3px 2px 8px;border-radius:20px}
+ #coach strong{font-size:14px}
+ #coach b{font-size:11px;padding:6px}
+ .colors{gap:4px;padding:0}
+ .githubLink,.buildVersion{margin-top:3px;font-size:11px}
+}
+
+#coach .gesture{position:relative;display:block;width:60px;height:12px;margin:6px 0 2px;background:linear-gradient(90deg,#17604b 50%,transparent 50%) 0 50%/8px 2px repeat-x}
+#coach .gesture::after{content:'';position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:#fffaf0;border:3px solid #17604b;box-shadow:0 0 0 3px #17604b25}
+@media(prefers-reduced-motion:no-preference){#coach .gesture::after{animation:traceHint 1.65s ease-in-out infinite}}
+@keyframes traceHint{0%,12%{left:0}85%,100%{left:48px}}
+@media(max-width:760px){
+ #content:has(#rainbow) .colors button{min-width:0;flex-shrink:1;aspect-ratio:1;height:auto}
+ #content:has(#rainbow) .colors{min-height:26px}
+ .precision.expanded{display:block;order:initial}
+ #content #adjust[aria-expanded=true]{background:#145744;color:white}
+}
+
+@media(max-width:760px),(pointer:coarse) and (max-height:500px){
+ #sizes,#content>.fold:has(#w),.roofOptions>.field,.roofOptions>p,.roofForm>.field,
+ .working :is(.benchName,.sliceFields,#cutSummary),.sandbox .note.small,
+ body:has(#coach) :is(.buildNote,#jointNote:not(:has(#autoNow)),#traceHint,.edgeHint){display:none}
+ .working .benchHint{min-height:0;margin:6px 0 12px}
+}
+@media(max-width:760px){
+ body.working:not(.intro):not(.guided) main{--shelf:var(--customHeight,min(35dvh,calc(209px + env(safe-area-inset-bottom))))}
 }

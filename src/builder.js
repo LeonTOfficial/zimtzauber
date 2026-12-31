@@ -1,3 +1,4 @@
+import {groupControls,coach,small} from './mobile.js';
 import {sound} from './sound.js';
 import {GlueTool} from './glueTool.js';
 import {glueNew,locked,release} from './contacts.js';
@@ -120,7 +121,7 @@ export class Builder {
    const [a,c]=this.handles(b);
    if((this.drag||!this.gluer.targets.length||this.glue==='off')&&!(this.drag?.type==='create'&&b.glued&&!flat(b)))s+=line(a,c,'#6e371fa6',5)+line(a,c,'#fff9ec',3)+line(a,c,'#b7352c',2,'stroke-dasharray="4 5"');
    for(let [x,y] of [a,c])s+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#fffdf3" stroke="#ab3026" stroke-width="2.5"/><circle cx="'+x+'" cy="'+y+'" r="2" fill="#ab3026"/>';
-   if(this.drag){
+   if(this.drag&&!small()){
     let x=(a[0]+c[0])/2,y=(a[1]+c[1])/2+28;
     s+='<rect x="'+(x-37)+'" y="'+(y-14)+'" width="74" height="28" rx="14" fill="#422719"/><text text-anchor="middle" fill="white" x="'+x+'" y="'+(y+5)+'" font-size="13">'+Math.round(b.w*100)+' mm</text>';
    }
@@ -328,6 +329,8 @@ export class Builder {
    this.glueWidth=this.api.setRange(e);get('glueSize').textContent=this.glueWidth+' mm';
    try{localStorage.setItem('Zimtzauber-Guss',this.glueWidth)}catch{}
   };
+  groupControls(p,ic);
+  coach(this,'build',this.parts);
   if(!this.armed&&tool==='select')this.roof.offer();
   On('overhead',()=>{let s=this.studio;s.yaw=s.elev>1.3?.48:0;s.elev=s.elev>1.3?.55:1.482;s.pan.set(0,0,0);s.zoom=1;this.show();this.panel.scrollTop=0;this.api.render()});
   p.querySelectorAll('[data-flavor]').forEach(o=>o.onclick=()=>{

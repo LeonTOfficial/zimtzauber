@@ -8,6 +8,12 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 Öffne `index.html` in einem aktuellen Browser mit WebGL 2. Alle Modelle, Bilder und Schriften sind im Projekt enthalten. Das heruntergeladene Spiel funktioniert offline ohne Konto oder Server.
 
+## Auf dem Handy
+
+Ziehe den Griff über **Bauen**, **Deko** und **Zierguss** hoch oder runter. Antippen klappt die Leiste ein oder wieder aus. Das Reglersymbol öffnet den Klebeguss. Auf dem Handy änderst du die Größe direkt am Keks. Am Laptop gibt es zusätzlich Maßregler.
+
+Beim ersten freien Bau führt dich das Mitmach-Tutorial direkt am Brett durch sieben Schritte. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Wähle unter **Deko → Klassisch → Schokolinse** die Option **Bunt** für einen automatischen Farbwechsel. Ein Farbtupfer schaltet zurück zur festen Farbe.
+
 ## Vollbild
 
 Klicke neben der Musiknote auf das Rahmensymbol oder drücke **F**. Du kannst im Vollbild weiterbauen. Mit **Esc**, **F** oder einem zweiten Klick verlässt du das Vollbild. Über das Auge kannst du zusätzlich die Werkzeuge ausblenden.
@@ -60,7 +66,7 @@ Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss sch
 - **Selbst** ist bei jedem neuen Haus voreingestellt. Tippe nach dem Platzieren auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst bei ausgewählter Fuge absetzen und weiterziehen. Erst fertige Fugen werden gespeichert. **Ab jetzt Auto** übernimmt die offenen Fugen der Platte und klebt weitere Platten automatisch.
 - **Auto** klebt neue Bauteile an ihren Kontaktstellen fest. **Ohne** blendet die Klebehilfe aus und stellt Platten lose auf. Mit **Festkleben** kannst du sie später verbinden.
 - **Lösen** entfernt die Verbindungen der ausgewählten Platte. Erst dann lässt sie sich wieder verschieben, drehen oder zuschneiden. Lose Teile bleiben beim Planen aufrecht. **Zierguss** dient ausschließlich zum Verzieren.
-- **Zuschneiden** legt deine Platte auf das Brett. Ziehe das Messer nach links oder stelle die Maße mit den grünen Griffen direkt am Keks ein. Die Schraffur zeigt die Reststücke. Ziehe das Messer über die gestrichelten Linien oder wähle **Schneiden lassen**. Das Spiel setzt die Platte automatisch wieder ein. Für größere Maße bekommst du eine neue Rohplatte. **Abbrechen** verwirft den Zuschnitt.
+- **Zuschneiden** legt deine Platte auf das Brett. Ziehe das Messer nach links oder stelle die Maße mit den grünen Griffen direkt am Keks ein. Die Schraffur zeigt die Reststücke. Bewege das Messer in kurzen Zügen entlang der gestrichelten Linien vor und zurück oder wähle **Schneiden lassen**. Das Spiel setzt die Platte automatisch wieder ein. Für größere Maße bekommst du eine neue Rohplatte. **Abbrechen** verwirft den Zuschnitt.
 
 ## Mit Anleitung
 
