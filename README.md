@@ -12,7 +12,11 @@ Baue ein Lebkuchenhaus auf einem leeren Brett, baue das Honighäuschen um oder f
 
 Ziehe den Griff über **Bauen**, **Deko** und **Zierguss** hoch oder runter. Antippen klappt die Leiste ein oder wieder aus. Das Reglersymbol öffnet den Klebeguss. Auf dem Handy änderst du die Größe direkt am Keks. Am Laptop gibt es zusätzlich Maßregler.
 
-Beim ersten freien Bau führt dich das Mitmach-Tutorial direkt am Brett durch sieben Schritte. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Wähle unter **Deko → Klassisch → Schokolinse** die Option **Bunt** für einen automatischen Farbwechsel. Ein Farbtupfer schaltet zurück zur festen Farbe.
+Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Auch nach Updates bleibt es anschließend ausgeblendet. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Wähle unter **Deko → Klassisch → Schokolinse** die Option **Bunt** für einen automatischen Farbwechsel. Ein Farbtupfer schaltet zurück zur festen Farbe.
+
+## Zurücksetzen
+
+Halte das Zimtzauber-Logo fünf Sekunden gedrückt. Erst mit **Zurücksetzen** löschst du das Haus, den Tutorialstatus und die Toneinstellungen in diesem Browser. Heruntergeladene Häuser bleiben erhalten. Beim nächsten freien Bau erscheint das Tutorial wieder einmal.
 
 ## Vollbild
 

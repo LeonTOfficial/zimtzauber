@@ -1,26 +1,14 @@
-// Only the fingerprint is public. The activation fragment never goes to Pages.
-const fingerprint='e6b6eb64fbad26e1d3d28922218dec0e78191ec75d00abc986bd29599726c7c6';
-const storage='Zimtzauber-Privat';
-export async function setupReset(logo,modal,notice,house,ready){
- const prefix='#privat=';
- const activate=location.hash.startsWith(prefix);
- let token=activate?location.hash.slice(prefix.length):'';
- if(activate)history.replaceState(null,'',location.pathname+location.search);
- try{
-  token ||= localStorage.getItem(storage);
-  if(!token||!crypto.subtle)return;
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
-  if(Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')!==fingerprint)return;
-  if(activate){
-   localStorage.setItem(storage,token);
-   notice('Privater Reset aktiviert · Hauslogo 5 Sekunden halten',4500);
-  }
- }catch{if(activate)notice('Freischaltung konnte nicht gespeichert werden.');return}
+export function setupReset(logo,modal,notice,house,introKey,ready){
+ // Old private bookmarks may still contain the former activation fragment.
+ if(location.hash.startsWith('#privat='))history.replaceState(null,'',location.pathname+location.search);
+ try{localStorage.removeItem('Zimtzauber-Privat')}catch{}
  let hold=null,suppress=false;
  function cancel(){
   clearTimeout(hold?.timer);hold=null;
  }
  logo.style.touchAction='none';
+ logo.style.webkitUserSelect='none';
+ logo.style.userSelect='none';
  logo.style.webkitTouchCallout='none';
  logo.querySelector('img').draggable=false;
  logo.addEventListener('contextmenu',e=>e.preventDefault());
@@ -35,7 +23,8 @@ export async function setupReset(logo,modal,notice,house,ready){
    document.getElementById('keepHouse').onclick=()=>document.getElementById('dialog').close();
    document.getElementById('resetHouse').onclick=()=>{
     try{
-     for(const key of [house,'Zimtzauber-Einstieg','Zimtzauber-Ton'])localStorage.removeItem(key);
+     try{sessionStorage.removeItem(introKey)}catch{}
+     for(const key of [house,introKey,'Zimtzauber-Ton'])localStorage.removeItem(key);
      location.reload();
     }catch{document.getElementById('dialog').close();notice('Speicherzugriff fehlgeschlagen.')}
    };
@@ -47,7 +36,10 @@ export async function setupReset(logo,modal,notice,house,ready){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])logo.addEventListener(type,cancel);
  window.addEventListener('blur',cancel);
  document.addEventListener('visibilitychange',cancel);
- logo.addEventListener('click',e=>{
+ // On touch, releasing over the newly opened dialog can send the synthetic
+ // click to its backdrop. Consume only that gesture, never the next press.
+ document.addEventListener('pointerdown',()=>{suppress=false},true);
+ document.addEventListener('click',e=>{
   if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
   suppress=false;
  },true);

@@ -102,19 +102,25 @@ function previousHouse(){
 }
 function startFree(sample=false){
  if(staging)return;el('toast').hidden=true;
+ tutorial(false);
  let prev=previousHouse();state=sample?example():blank();mode='build';
  selected=-1;tool='select';page=0;kind='peppermint';tone=0;angle=0;amount=100;thumbScroll=0;
  builder.glue='manual';builder.reset(sample?null:'floor');popup.close();rebuild();home();ui();panel.scrollTop=0;record(prev);persist();
  if(!sample)welcome();
 }
+const introKey='Zimtzauber-Einstieg';
 let welcomed=false;
-function welcome(){
- if(welcomed)return;
+function welcome(manual=false){
+ if(!manual&&welcomed)return;
  welcomed=true;
- try{
-  if(localStorage.getItem('Zimtzauber-Einstieg')==='2.9')return;
-  localStorage.setItem('Zimtzauber-Einstieg','2.9');
- }catch{}
+ // Older versions stored either "1" or a release number. Both mean seen.
+ for(const store of ['localStorage','sessionStorage']){
+  try{
+   if(!manual&&window[store].getItem(introKey)!==null)return;
+   window[store].setItem(introKey,'1');
+   break;
+  }catch{}
+ }
  tutorial(true);coach(builder,mode,state.parts);
 }
 function start(i,assemble){
@@ -170,7 +176,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 2.9</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
+  '<span class="buildVersion">Zimtzauber · 2.9.1</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -784,7 +790,7 @@ function setupFiles(){
   let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Die Liste neben dem Lichtschalter öffnet auch verdeckte Teile.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst absetzen und weiterziehen. „Ab jetzt Auto“ klebt diese und weitere Platten. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Die Spritzhilfe kann das Auftragen übernehmen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Tippe auf eine platzierte Deko, um Größe, Farbe oder Drehung zu ändern.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten. Beide Sets mit je 24 Motiven findest du unter „Deko“.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
   const tour=builder.bs?'<button id="tourAgain" class="pill primary">Mitmach-Tutorial starten</button>':'';
   modal('So geht’s',tour+details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
-  if(tour)setClick('tourAgain',()=>{popup.close();tutorial(true);coach(builder,mode,state.parts)});
+  if(tour)setClick('tourAgain',()=>{popup.close();welcome(true)});
   setClick('ok',()=>popup.close());
  });
 }
@@ -796,7 +802,7 @@ async function boot(){
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
  setupShelf();installInputs();setupFiles();
- setupReset(el('startMenu'),modal,notice,key,()=>!drag&&!builder.drag&&!builder.bench.active&&!staging&&!stamping&&!popup.open);
+ setupReset(el('startMenu'),modal,notice,key,introKey,()=>!drag&&!builder.drag&&!builder.bench.finger&&!builder.bench.busy&&!staging&&!stamping&&!popup.open);
  rebuild();home();ui();paint();
  new ResizeObserver(()=>render()).observe(stage);
  matchMedia('(max-width:760px)').addEventListener('change',ui);
