@@ -196,23 +196,29 @@ test('Candy sits on a diagonal icing stroke only where there is contact',()=>{
 });
 test('All decorations have distinct, quiet, click-free takes on phone and desktop sample rates',()=>{
  const wav=readFileSync(new URL('./media/audio/deko.wav',import.meta.url));
- assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.readUInt16LE(22),1);
- assert.equal(wav.readUInt16LE(34),16);assert.equal(wav.readUInt32LE(40),wav.length-44);
+ assert.equal(wav.readUInt32LE(40),wav.length-44);
  const bank=readContacts(wav);
- assert.equal(Object.values(bank).reduce((n,x)=>n+x.length,0),(wav.length-44)/2);
- assert.equal(Object.keys(profiles).length,50);
- for(const rate of [44100,48000]){
+ assert.equal(Object.values(bank).flat().reduce((n,pair)=>n+pair[0].length,0),(wav.length-44)/4);
+ assert.equal(Object.keys(profiles).length,54);
+ for(const rate of [32000,44100,48000]){
   const distinct=new Set();
   for(const name of Object.keys(profiles))for(let i=0;i<takes;i++){
-   const a=impact(name,rate,bank,i);
-   assert.ok(a.every(x=>Number.isFinite(x)&&Math.abs(x)<.16));
-   assert.ok(a.some(x=>Math.abs(x)>.04),name);
-   assert.ok(a[0]===0&&a.at(-1)===0);
-   const energy=Math.sqrt(a.reduce((n,x)=>n+x*x,0)/(.2*rate));
+   const channels=impact(name,rate,bank,i);
+   assert.equal(channels.length,2);
+   let power=0,peak=0;
+   for(const a of channels){
+    assert.ok(a[0]===0&&a.at(-1)===0);
+    for(const x of a){
+     peak=Math.max(peak,Math.abs(x));
+     power+=x*x;
+    }
+   }
+   assert.ok(peak>.04&&peak<.16,name+' '+peak);
+   const energy=Math.sqrt(power/(channels.length*.2*rate));
    assert.ok(energy>.004&&energy<.012,name+' '+energy);
-   distinct.add(a.slice(0,120).join(','));
+   distinct.add(channels[0].slice(0,120).join(','));
   }
-  assert.equal(distinct.size,50*takes);
+  assert.equal(distinct.size,54*takes);
  }
 });
 

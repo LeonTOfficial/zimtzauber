@@ -1,3 +1,4 @@
+import {candlelight} from './lights.js';
 import {pattern,patternGuide} from './pattern.js';
 import {setupShelf,tutorial,coach} from './mobile.js';
 import {crossing} from './edges.js';
@@ -230,9 +231,10 @@ function intro(){
   '<h2>Los geht’s!</h2><p>Wie möchtest du dein Haus bauen?</p>'+
   '<div class="menuChoices"><button id="emptyStart">'+pictures(['panel-floor','panel-gable','cane'])+'<span><b>Frei bauen</b><small>Mit leerem Brett</small></span>'+ic('next',20)+'</button>'+
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
+  '<div id="villageSoon"><span class="villageArt" aria-hidden="true">'+[1,2,0].map(i=>'<img alt="" draggable="false" src="thumbs/template'+i+'.png">').join('')+'</span><b>Zimtdorf</b><small>Kommt bald</small></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 3.0.1</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
+  '<span class="buildVersion">Zimtzauber · 3.1.0</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -245,9 +247,21 @@ function intro(){
  }else setClick('editSample',()=>startFree(true));
 }
 function guidedChooser(){
- panel.innerHTML='<button id="guidedBack">'+ic('previous',16)+'Startmenü</button><div class="introHead"><h2>Dein Lebkuchenhaus</h2><p>Wähle einen Bausatz und setze die Teile mit Zuckerguss zusammen.</p></div><div class="houses">'+[0,3,1,2].map(i=>'<button class="piece '+(i===choice?'active':'')+'" data-house="'+i+'" aria-pressed="'+(i===choice)+'"><img draggable="false" alt="" src="thumbs/template'+i+'.png"><span>'+recipes[i]+'</span></button>').join('')+'</div><div class="kitSummary"><span>'+ic('house',19)+(choice===3?'5 Bauteile':'7 Bauteile')+'</span><span>'+ic('candy',19)+'48 Dekorationen</span></div><button id="begin" class="pill primary">'+ic('icing',22)+'Selber bauen</button><button class="pill" id="skip">'+ic('sparkle',19)+'Vorlage verzieren</button>';
- document.querySelectorAll('[data-house]').forEach(b=>b.onclick=()=>{
-  choice=+b.dataset.house;state=recipe(choice);rebuild();home();guidedChooser();
+ panel.innerHTML='<button id="guidedBack">'+ic('previous',16)+'Startmenü</button>'+
+  '<div class="introHead"><h2>Wähle dein Haus</h2><p>Baue es Schritt für Schritt oder verziere das fertige Haus.</p></div>'+
+  '<div class="kitCards" role="group" aria-label="Hausvorlagen">'+[0,3,1,2].map(i=>
+   '<button data-house="'+i+'" aria-pressed="'+(i===choice)+'"><img draggable="false" alt="" src="thumbs/template'+i+'.png">'+
+   '<span>'+recipes[i]+'</span>'+ic('check',15)+'</button>').join('')+'</div>'+
+  '<div class="kitSummary"><span>'+ic('house',19)+'<b id="kitCount"></b></span><span>'+ic('candy',19)+'48 Dekomotive</span></div>'+
+  '<button id="begin" class="pill primary">'+ic('icing',22)+'Selber bauen</button>'+
+  '<button class="pill" id="skip">'+ic('sparkle',19)+'Vorlage verzieren</button>';
+ const cards=panel.querySelectorAll('[data-house]');
+ const updateCount=()=>{el('kitCount').textContent=buildPlan(studio.ds).length+' Bauteile'};
+ updateCount();
+ cards.forEach(b=>b.onclick=()=>{
+  choice=+b.dataset.house;state=recipe(choice);rebuild();home();
+  cards.forEach(card=>card.setAttribute('aria-pressed',String(card===b)));
+  updateCount();
  });
  setClick('guidedBack',showStart);
  setClick('begin',()=>start(choice,true));
@@ -921,7 +935,7 @@ async function boot(){
  },state:()=>state,mode:()=>mode,tool:()=>tool,select:()=>{tool='select';selected=-1},blank:startFree,modal,notice,record,rebuild,render,moving,range,setRange,ui,snap,restore:before=>{state=JSON.parse(before);rebuild();ui()}});
 
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
- setupShelf();installInputs();setupFiles();
+ candlelight();setupShelf();installInputs();setupFiles();
  setupReset(el('startMenu'),modal,notice,key,introKey,()=>!drag&&!builder.drag&&!builder.bench.finger&&!builder.bench.busy&&!staging&&!stamping&&!popup.open);
  if(location.hash.startsWith('#haus=')){
   try{

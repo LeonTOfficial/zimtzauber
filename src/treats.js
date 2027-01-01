@@ -1,121 +1,136 @@
-// Short, non-musical impact sounds. Values are material, pitch reference in Hz,
-// decay in milliseconds and contact brightness for each mould.
+import offsets from './contactOffsets.json' with {type:'json'};
+
+// Each gesture combines the body of the contact with quieter surface textures.
+// Layers: recording family, relative gain, speed, delay (ms), decay time (ms).
+const button=[['pat',.88,1.21],['bean',.25,.73,4],['snow',.17,1.11,4,91]];
+const peppermint=[['puff',.69,1.16],['tap',.38,.79],['sugar',.12,.91,12,108]];
+const candyCane=[['board',.48,1.22],['tap',.37,.76,3],['crumb',.24,.83,16,180]];
+const jelly=[['pat',.76,1.09],['pull',.30,.88,0,145],['foam',.20,1.02,12,175]];
+const gummy=[['puff',.80,.97],['mousse',.39,.76,2,188],['pull',.21,.79,27,178]];
+const pearl=[['pat',.59,1.34],['tap',.27,1.03,2],['sugar',.18,.96,0,122]];
+const crunch=[['board',.51,1.19],['biscuit',.30,.72],['crumb',.30,.88,22,185]];
+const cookie=[['board',.64,.99],['flake',.18,.77,6],['crumb',.33,.80,6,205]];
+const chocolate=[['pat',.86,.84],['snap',.26,.65],['mousse',.19,.76,9,142]];
+const pretzel=[['puff',.61,1.19],['biscuit',.28,.86],['sugar',.24,.84,15,160]];
+const glazed=[['pat',.66,1.08],['flake',.23,.90],['crumb',.24,.95,9,175]];
+const tree=[['board',.55,.85],['snow',.44,.82,6,260],['brush',.23,1.01,21,220]];
+const flakes=[['pat',.46,1.14],['snow',.30,.98,3,155],['sugar',.14,.93,19,151]];
+const frame=[['board',.66,1.07],['tap',.18,.68,12],['crumb',.23,.76,4,162]];
+const door=[['board',.78,.79],['biscuit',.14,.61,9],['snow',.28,.94,2,206]];
+const hundreds=[['pat',.66,1.00],['sugar',.34,.79,5,228],['snap',.11,.79]];
 export const profiles={
- peppermint:['sugar',860,88,.56],cane:['sugar',735,104,.48],
- lentil:['shell',620,73,.56],heart:['jelly',340,125,.31],
- drop:['jelly',418,115,.38],star:['biscuit',412,76,.47],
- man:['biscuit',246,115,.62],flake:['sugar',1120,134,.32],
- pine:['soft',190,151,.42],snow:['soft',226,172,.35],
- nonpareil:['beads',550,111,.54],berry:['beads',438,96,.44],
- domino:['biscuit',302,89,.54],ivory:['shell',536,97,.59],
- cat:['shell',325,106,.35],bear:['jelly',313,136,.32],
- pretzel:['biscuit',385,95,.65],choco:['shell',356,91,.59],
- mallow:['soft',274,105,.27],window:['wood',485,100,.46],
- door:['wood',220,118,.55],wreath:['soft',363,151,.46],
- bow:['soft',455,97,.36],pearl:['sugar',1280,84,.34],
- zw01:['sugar',925,92,.53],zw02:['jelly',382,121,.34],
- zw03:['sugar',1350,73,.32],zw04:['biscuit',432,98,.64],
- zw05:['biscuit',326,84,.55],zw06:['soft',203,167,.47],
- zw07:['shell',386,82,.6],zw08:['sugar',690,108,.5],
- zw09:['wood',513,63,.51],zw10:['biscuit',264,119,.64],
- zw11:['wood',457,112,.41],zw12:['wood',241,143,.51],
- zw13:['sugar',1190,148,.31],zw14:['biscuit',401,93,.59],
- zw15:['soft',467,102,.4],zw16:['jelly',474,110,.39],
- zw17:['shell',674,67,.53],zw18:['beads',506,123,.48],
- zw19:['biscuit',348,91,.66],zw20:['biscuit',368,85,.51],
- zw21:['beads',472,116,.43],zw22:['shell',579,103,.5],
- zw23:['jelly',293,154,.38],zw24:['shell',335,100,.46],
- chimney:['wood',210,147,.58],
- sprinkles:['beads',773,172,.54]
+ lentil:button,peppermint,cane:candyCane,bear:gummy,drop:jelly,pearl,
+ heart:[['puff',.77,1.03],['pull',.27,.94,3,150],['crumb',.20,.86,7,168]],
+ berry:[['pat',.76,1.18],['mousse',.33,.81,1,143],['sugar',.21,.92,9,180]],
+ mallow:[['puff',.74,.79],['snow',.5,.86,0,194],['foam',.30,.80,12,246]],
+ star:crunch,man:cookie,choco:chocolate,pretzel,ivory:glazed,nonpareil:hundreds,
+ domino:[['board',.66,.95],['snap',.21,.62,7],['mousse',.23,.81,0,163]],
+ cat:[['puff',.66,.92],['snap',.24,.83,6],['crumb',.27,.81,18,190]],
+ flake:flakes,pine:tree,window:frame,door,
+ snow:[['puff',.64,.75],['snow',.46,1.00,0,230],['brush',.24,.90,8,232]],
+ wreath:[['pat',.58,.84],['brush',.31,1.06,0,180],['sugar',.17,.91,5,220]],
+ bow:[['puff',.44,1.15],['cream',.31,.91,2,164],['snow',.24,.98,13,185]],
+ chimney:[['board',.82,.72],['flake',.15,.64,12],['crumb',.24,.76,9,201]],
+ // The second set has its own mould sizes and coatings.
+ zw01:[['pat',.62,1.14],['tap',.3,.91],['sugar',.14,.91,18,142]],
+ zw02:[['puff',.68,1.22],['pull',.32,1,6,132],['foam',.2,.96,8,189]],
+ zw03:[['pat',.56,1.38],['bean',.19,1,1],['sugar',.11,.96,4,126]],
+ zw04:[['board',.52,1.13],['biscuit',.24,.81],['snow',.36,.98,9,180]],
+ zw05:[['board',.56,.91],['snap',.15,.88,2],['crumb',.3,.87,13,170]],
+ zw06:[['board',.49,.8],['brush',.36,.86,0,221],['snow',.32,.93,6,247]],
+ zw07:[['puff',.74,.89],['snap',.24,.72,3],['cream',.13,.97,2,175]],
+ zw08:[['board',.45,1.12],['tap',.39,.72,1],['sugar',.18,.81,4,168]],
+ zw09:[['board',.51,1.24],['biscuit',.21,.69],['snap',.17,.84,10]],
+ zw10:[['board',.65,.89],['flake',.18,.85,0],['crumb',.24,.91,5,170]],
+ zw11:[['board',.61,1.1],['bean',.11,.75,3],['snow',.27,.91,8,152]],
+ zw12:[['board',.72,.8],['biscuit',.16,.65],['crumb',.27,.89,16,152]],
+ zw13:[['puff',.46,1.25],['snow',.29,1,4,149],['sugar',.14,.94,18,142]],
+ zw14:[['pat',.58,1.22],['biscuit',.31,.82],['sugar',.18,.83,26,164]],
+ zw15:[['pat',.59,1.08],['snow',.31,1.03,3,160],['flake',.16,.94,4]],
+ zw16:[['pat',.73,1.24],['pull',.29,.87,0,140],['mousse',.18,.9,6,146]],
+ zw17:[['puff',.72,1.32],['bean',.26,.78,3],['snow',.22,.96,0,123]],
+ zw18:[['pat',.62,1.05],['sugar',.31,.91,3,221],['flake',.14,.83,6]],
+ zw19:[['board',.55,1.14],['biscuit',.20,.74],['pull',.24,.75,28,187]],
+ zw20:[['board',.64,1.03],['crumb',.35,.86,4,218],['biscuit',.14,.7,1]],
+ zw21:[['puff',.59,1.04],['pull',.23,.92,0,157],['sugar',.23,.82,4,194]],
+ zw22:[['pat',.64,1.14],['flake',.18,.86],['crumb',.28,.97,8,182]],
+ zw23:[['puff',.78,.93],['pull',.29,.88,7,179],['mousse',.35,.78,0,175]],
+ zw24:[['pat',.81,.87],['snap',.21,.72],['crumb',.19,.74,12,175]],
+ sprinkles:[['sugar',.61,.87,0,261],['rain',.61,.87,39,240]],
+ cream:[['cream',.49,.8,0,245],['foam',.55,.86,0,290]],
+ wood:[['board',.78,.82],['crumb',.28,.65,7,210],['snow',.26,.85,0,214]],
+ snap:[['pat',.56,1.04],['flake',.11,.77,0,85]],
+ cut:[['biscuit',.19,.62],['crumb',.32,.70,35,328],['brush',.21,.77,0,318]]
 };
 
-// Fixed 24 kHz mono PCM16 atlas. Slice on the original sample grid so a device
-// sample rate change never cuts into the next recording.
-const starts={tap:0,plock:3576,crumb:7098,snap:11518,tack:18061,mint:22517,sugar:27800,grains:32222,wood:41560,end:46133};
 export const takes=4;
+const rate=24000;
 export function readContacts(wav){
+ // Our packed stereo PCM16 WAV uses a canonical 44-byte header.
  const bytes=new DataView(wav.buffer,wav.byteOffset,wav.byteLength);
  const bank={};
- const names=Object.keys(starts);
- for(let i=0;i<names.length-1;i++){
-  const name=names[i],start=starts[name],n=starts[names[i+1]]-start;
-  bank[name]=Float32Array.from({length:n},(_,j)=>bytes.getInt16(44+2*(start+j),true)/32768);
+ for(const [name,marks] of Object.entries(offsets)){
+  bank[name]=marks.slice(1).map((end,i)=>{
+   const start=marks[i];
+   const pair=[new Float32Array(end-start),new Float32Array(end-start)];
+   let energy=0;
+   for(let j=start;j<end;j++){
+    for(let c=0;c<2;c++){
+     const x=bytes.getInt16(44+4*j+2*c,true)/32768;
+     pair[c][j-start]=x;
+     energy+=x*x;
+    }
+   }
+   const scale=Math.sqrt(rate*.4/energy);
+   for(const channel of pair)for(let j=0;j<channel.length;j++)channel[j]*=scale;
+   return pair;
+  });
  }
  return bank;
 }
 
-// Vary the onset, settling sound and scattered crumbs independently. Only
-// prepare a take on its first use. Peak and energy limits also apply to layers.
 export function impact(type,sampleRate,bank,take=0){
- const [material,hz,ms,brightness]=profiles[type];
- let seed=hz*711+take*9781;
- const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
- const duration=(type==='sprinkles'?324:ms+105)/1000;
- const samples=new Float32Array(Math.ceil(sampleRate*duration));
- const speed=(.72+Math.sqrt(hz/700)*.38)*(.94+rand()*.12);
- const detail=.5+brightness;
- function layer(key,offset,level,rate,cutoff,decay,skip=0){
-  const source=bank[key],step=24000*speed*rate/sampleRate;
-  const start=Math.floor(offset*.001*sampleRate),alpha=1-Math.exp(-2*Math.PI*cutoff/sampleRate);
-  const fade=Math.exp(-1000/(decay*sampleRate));
-  let a=0,b=0,pos=skip*24;
-  for(let i=start;i<samples.length&&pos<source.length-1;i++,pos+=step){
-   const j=Math.floor(pos),x=source[j]+(source[j+1]-source[j])*(pos-j);
-   a+=alpha*(x-a);b+=alpha*(a-b);
-   samples[i]+=b*level*Math.min(1,(i-start)*1200/sampleRate);
-   level*=fade;
+ const layers=profiles[type].map(([key,gain,speed,ms=0,decay=0],index)=>{
+  const family=bank[key];
+  const channels=family[(take+index)%family.length];
+  const step=rate*speed*[1,.96,1.035,.989][(take+index)%takes]/sampleRate;
+  const start=Math.round(ms*sampleRate/1000);
+  const count=Math.floor((channels[0].length-1)/step);
+  return {channels,start,count,step,gain,decay};
+ });
+ const length=Math.max(...layers.map(l=>l.start+l.count));
+ const out=[new Float32Array(length),new Float32Array(length)];
+ for(const {channels,start,count,step,gain,decay} of layers){
+  const fall=decay?Math.exp(-1000/(decay*sampleRate)):1;
+  let level=gain;
+  for(let i=0;i<count;i++){
+   const pos=i*step,j=Math.floor(pos),fraction=pos-j;
+   for(let c=0;c<2;c++){
+    const a=channels[c];
+    out[c][start+i]+=level*(a[j]+(a[j+1]-a[j])*fraction);
+   }
+   level*=fall;
   }
  }
- const settle=16+rand()*18;
- switch(material){
- case 'shell':
-  layer(take%2?'plock':'mint',0,.82,1.31,2950,39);
-  layer('snap',1,.48*detail,1.08,4580,19);
-  layer('sugar',settle,.16,1.03,2900,42);
-  break;
- case 'sugar':
-  layer(take%2?'mint':'plock',0,.74,1.41,4680,28);
-  layer('sugar',1,.55*detail,1.21,4760,37);
-  layer('crumb',settle,.27,1.2,4700,18);
-  break;
- case 'soft':
-  layer(take%2?'tap':'tack',0,.72,.99,1210,43);
-  layer('grains',2,.32*detail,.78,2420,48,rand()*70);
-  break;
- case 'wood':
-  layer('wood',0,.9,1.12,3100,60);
-  layer('crumb',1,.48*detail,.81,3410,48);
-  layer('tap',settle,.21,.92,1350,31);
-  break;
- case 'jelly':
-  layer(take%2?'tack':'tap',0,.84,1.15,2450,48);
-  layer('plock',settle,.31,1.51,2100,24);
-  layer('sugar',2,.25*detail,.8,2450,21);
-  break;
- case 'biscuit':
-  layer(take%2?'wood':'tap',0,.74,1.04,2480,46);
-  layer('crumb',1,.87*detail,.86,4660,65);
-  layer('snap',settle,.26,.79+rand()*.22,3530,33);
-  break;
- case 'beads':{
-  const loose=type==='sprinkles';
-  if(!loose)layer('plock',0,.61,1.02,2650,43);
-  layer('grains',0,.82,1.06,4690,loose?178:82,rand()*16);
-  for(let i=0;i<(loose?9:4);i++){
-   const time=i*(loose?25:14)+rand()*12;
-   layer(i%2?'snap':'sugar',time,.32*detail/(1+i*.25),1.05+rand()*.51,4230,15);
-  }
-  break;
+ // Round the very loudest peaks without magnifying the tail or background noise.
+ const strength=Math.sqrt(layers.reduce((sum,l)=>sum+l.gain*l.gain,0));
+ const scale=.023*Math.min(1,1/strength);
+ let energy=0;
+ for(const channel of out)for(let i=0;i<length;i++){
+  const x=channel[i]*scale;
+  const value=x/Math.sqrt(1+(x/.17)**2);
+  channel[i]=value;
+  energy+=value*value;
  }
- }
- // A gentle edge fade avoids clicks when a long crumb tail is truncated.
- let power=0,peak=0;
- for(let i=0;i<samples.length;i++){
-  samples[i]*=Math.min(1,(samples.length-i-1)*65/sampleRate);
-  peak=Math.max(peak,Math.abs(samples[i]));power+=samples[i]**2;
- }
- const target=material==='soft'?.0092:material==='beads'?.0094:.0115;
- const gain=Math.min(.157/peak,target*Math.sqrt(sampleRate*.2/power))*(.94+.06*rand());
- for(let i=0;i<samples.length;i++)samples[i]*=gain;
- return samples;
+ // Equalise short contacts by energy across both channels. Never boost quiet tails.
+ const limit=.0116*Math.sqrt(.4*sampleRate/energy);
+ if(limit<1)for(const channel of out)for(let i=0;i<length;i++)channel[i]*=limit;
+ return out;
+}
+
+export function makeGesture(ctx,type,bank,take){
+ const channels=impact(type,32000,bank,take);
+ const clip=ctx.createBuffer(2,channels[0].length,32000);
+ channels.forEach((samples,i)=>clip.copyToChannel(samples,i));
+ return clip;
 }

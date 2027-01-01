@@ -1,16 +1,12 @@
-import {profiles,impact,readContacts,takes} from './treats.js';
+import {profiles,makeGesture,readContacts,takes} from './treats.js';
 import contacts from './media/audio/deko.wav';
 import stern from './media/audio/stern.mp3';
 import ofen from './media/audio/ofen.mp3';
 import fire from './media/audio/fire.mp3';
-import wood from './media/audio/wood.mp3';
-import cream from './media/audio/cream.mp3';
-import cut from './media/audio/cut.mp3';
-import click from './media/audio/click.mp3';
 import done from './media/audio/done.mp3';
 import camera from './media/audio/camera.mp3';
 
-const clips={wood,cream,cut,click,done,camera,stern,ofen,fire};
+const clips={done,camera,stern,ofen,fire};
 const titles=['Sternenfenster','Am warmen Ofen'];
 const settings={music:38,effects:66,fire:27,musicOn:true,effectsOn:true,fireOn:false};
 const key='Zimtzauber-Ton',get=id=>document.getElementById(id);
@@ -24,16 +20,13 @@ try{
 const buses={},buffers={},recent={};
 let ctx,index=0,song,fireplace;
 const variants=new Map();
-let bank,lastDecoration=-Infinity;
+let bank,lastDecoration=-Infinity,density=0;
 function buffer(name,take){
  if(!Object.hasOwn(profiles,name))return buffers[name]??=ctx.decodeAudioData(clips[name].slice().buffer);
  const key=name+'-'+take;
  if(!buffers[key]){
   bank??=readContacts(contacts);
-  const data=impact(name,ctx.sampleRate,bank,take);
-  const clip=ctx.createBuffer(1,data.length,ctx.sampleRate);
-  clip.getChannelData(0).set(data);
-  buffers[key]=Promise.resolve(clip);
+  buffers[key]=Promise.resolve(makeGesture(ctx,name,bank,take));
  }
  return buffers[key];
 }
@@ -83,22 +76,25 @@ function unlock(){
 export function sound(name,pan=0){
  if(!ctx||!settings.effectsOn||!settings.effects||document.hidden)return;
  const now=performance.now();
- if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:name==='sprinkles'?155:65))return;
+ if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:name==='sprinkles'?215:72))return;
  recent[name]=now;
- const variation=.92+Math.random()*.09;
  if(Object.hasOwn(profiles,name)){
-  // Never play the same take twice in succession. Keep rapid rows of
-  // sweets a little quieter and the stereo image close to the centre.
-  const prev=variants.get(name);
-  const take=prev==null?Math.floor(Math.random()*takes):(prev+1+Math.floor(Math.random()*(takes-1)))%takes;
-  variants.set(name,take);
-  const level=.76+.24*Math.min(1,(now-lastDecoration)/270);
+  // Play all four variations before refilling. Avoid a repeat at the boundary.
+  let bag=variants.get(name);
+  if(!bag){
+   bag={left:[],last:-1};
+   variants.set(name,bag);
+  }
+  if(!bag.left.length)bag.left=Array.from({length:takes},(_,i)=>i);
+  const choices=bag.left.filter(i=>i!==bag.last);
+  const take=choices[Math.floor(Math.random()*choices.length)];
+  bag.left.splice(bag.left.indexOf(take),1);
+  bag.last=take;
+  density=1+density*Math.exp(-(now-lastDecoration)/310);
   lastDecoration=now;
-  play(name,'effects',level,.976+Math.random()*.048,false,take,Math.max(-1,Math.min(1,pan))*.26);
- }
- else if(name==='snap')play('click','effects',.54,.73);
- else if(name==='click')play(name,'effects',.78,.85+Math.random()*.23);
- else play(name,'effects',({done:.52,cut:1.55,wood:1.85})[name]??1,['done','camera'].includes(name)?1:variation);
+  const level=1/Math.sqrt(1+.53*(density-1));
+  play(name,'effects',level,.98+Math.random()*.04,false,take,Math.max(-1,Math.min(1,pan))*.26);
+ }else if(name==='camera'||name==='done')play(name,'effects',name==='done'?.52:1);
 }
 export function setupSound(modal,range,setRange,ic){
  for(const event of ['pointerdown','pointerup','keydown','click'])document.addEventListener(event,unlock,true);

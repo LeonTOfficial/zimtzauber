@@ -146,7 +146,7 @@ export function openPhoto(studio,night,modal,paint,download,notice,state,linkMod
  options.id='shareOptions';options.hidden=true;
  options.innerHTML='<button id="backToPhoto">'+ic('previous',17)+'Zurück zum Foto</button>'+
   '<label for="greeting">Dein Gruß</label><textarea rows="3" maxlength="240" id="greeting">Schau dir mein Lebkuchenhaus in 3D an und bau dir auch eins! 🍪</textarea>'+
-  '<button class="pill primary" id="sendHouse" disabled>'+ic('share',18)+'Hauslink teilen</button>'+
+  '<button class="pill primary" id="sendHouse" disabled>'+ic('share',18)+'Gruß & Hauslink teilen</button>'+
   '<small id="linkInfo" role="status">Hauslink wird vorbereitet …</small>'+
   '<button class="pill" id="copyHouse" disabled>'+ic('copy',17)+'Text & Link kopieren</button>'+
   '<button class="pill" id="sendPicture">'+ic('camera',18)+'Foto teilen</button>'+
@@ -155,9 +155,9 @@ export function openPhoto(studio,night,modal,paint,download,notice,state,linkMod
  const frame=get('photoFrame'),info=get('linkInfo'),send=get('sendHouse'),copy=get('copyHouse');
  const heading=get('modalHeading');
  let url='',request=0;
- const message=()=>get('greeting').value.trim();
+ const message=()=>[get('greeting').value.trim(),url].filter(Boolean).join('\n');
  const copyText=async()=>{
-  const text=[message(),url].filter(Boolean).join('\n');
+  const text=message();
   try{
    await navigator.clipboard.writeText(text);
    info.textContent='Gruß und Hauslink kopiert.';
@@ -172,6 +172,8 @@ export function openPhoto(studio,night,modal,paint,download,notice,state,linkMod
   frame.hidden=true;options.hidden=false;heading.textContent='Dein Haus teilen';
   get('manualCopy').hidden=true;
   url='';send.disabled=copy.disabled=true;
+  send.hidden=!navigator.share;copy.hidden=!send.hidden;
+  copy.classList.toggle('primary',send.hidden);
   info.textContent='Hauslink wird vorbereitet …';
   get('backToPhoto').focus();
   try{
@@ -179,7 +181,6 @@ export function openPhoto(studio,night,modal,paint,download,notice,state,linkMod
    if(token!==request||ended)return;
    url=result;send.disabled=copy.disabled=false;
    info.textContent='Wer den Link hat, kann dein Haus in 3D drehen.';
-   if(!navigator.share)send.hidden=true;
   }catch{
    if(token!==request||ended)return;
    info.textContent=state.cfg.step>=0?'Nach dem letzten Bauschritt kannst du auch den 3D-Link teilen.':'Für dieses Haus ist kein 3D-Link verfügbar. Teile es als Foto.';
@@ -192,8 +193,9 @@ export function openPhoto(studio,night,modal,paint,download,notice,state,linkMod
  send.onclick=async()=>{
   if(!url)return;
   try{
-   await navigator.share({title:'Mein Lebkuchenhaus',text:message(),url});
-  }catch(e){if(e.name!=='AbortError')await copyText()}
+   // Some share targets drop the greeting when the URL is a separate field.
+   await navigator.share({text:message()});
+  }catch(e){if(e.name!=='AbortError'){copy.hidden=false;info.textContent='Teilen nicht möglich. Du kannst die Nachricht kopieren.'}}
  };
  get('sendPicture').onclick=async()=>{
   if(!card)return;

@@ -257,10 +257,6 @@ dialog .pill:not(.primary){background:var(--tile)}
 .intro #content,.guided #content{padding-top:calc(var(--section) * 1.4)}
 .introHead h2,.guideHead h2{font-size:clamp(23px,1.93vw,32px);letter-spacing:-.9px;line-height:1.16}
 .introHead p,.guideHead p{color:#785544;font-size:15px;margin:12px 0 var(--section);line-height:1.51}
-.houses{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));min-height:250px;gap:12px;max-height:calc(var(--side)*1.25)}
-.houses button{font-size:15px;padding:3px 4px 14px;gap:0;border-radius:18px}
-.houses img{width:100%;max-height:100%}
-.houses button.active:after{width:14px;height:14px;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--red);right:13px;top:13px;border-radius:50%}
 .kitSummary{display:flex;align-items:center;justify-content:space-between;margin:var(--section) 0;color:var(--sub);font-size:14px;gap:3px}
 .kitSummary span{display:flex;align-items:center;gap:6px}
 #begin,#place{height:51px;font-size:17px}
@@ -279,16 +275,12 @@ dialog .pill:not(.primary){background:var(--tile)}
 .current span{background:var(--red);color:white}
 @media(min-width:761px) and (max-height:750px){
  .introHead p,.guideHead p{margin:8px 0 12px;font-size:14px}
- .houses button{padding-bottom:8px}
  .pieceRow{padding:4px}
  .kitList h3{margin-bottom:8px}
  .eyebrow{margin-bottom:6px}
 }
 @media(max-width:760px){
  .scrollHint{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--sub)}
- .houses{display:flex;min-height:74px;overflow-x:auto;gap:7px;scrollbar-width:none;max-height:142px}
- .houses button{width:calc(25% - 5.25px);padding:2px 0 7px;font-size:clamp(10px,2.72vw,14px);border-radius:12px}
- .houses button.active:after{width:6px;height:6px;border:0;box-shadow:none;top:7px;right:7px}
  .introHead h2,.guideHead h2{font-size:21px}
  .introHead p,.guideHead p{font-size:13px;margin:6px 0 10px;line-height:1.35}
  .kitSummary{display:none}
@@ -338,9 +330,6 @@ dialog .pill:not(.primary){background:var(--tile)}
 .introAlt{margin:0}
 .introAlt h3{font-size:clamp(22px,1.76vw,27px)}
 .introSmall{margin:7px 0 15px;font-size:14px}
-.houses.introPlans{min-height:196px;gap:10px}
-.introPlans button{padding:3px 4px 11px;font-size:14px}
-.introPlans img{max-height:160px}
 .dock button.active,nav button.active,.mode.active,.dock button.active:hover,nav button.active:hover,.mode.active:hover{background:#e2ede5;color:var(--red)}
 .piece.active,.piece.active:hover:not(:disabled),.choice.active{box-shadow:0 0 0 2px var(--red) inset;color:#144d3f;background:#e8f0e5}
 .pieceRow.current{background:#e5eee4;color:var(--red)}
@@ -377,9 +366,6 @@ dialog .pill:not(.primary){background:var(--tile)}
  .introSmall{line-height:1.35;margin:5px 0 12px;font-size:13px}
  #emptyStart,#editSample{height:41px}
  #editSample{margin-top:7px}
- .introPlans{gap:7px}
- .introPlans button{font-size:13px;padding:3px 4px 7px}
- .introPlans img{max-height:126px}
  .piecePicker{min-height:166px}
  .buildNote{margin:13px 0 6px;padding:10px 12px;font-size:13px}
  .edits{gap:4px}
@@ -407,9 +393,6 @@ dialog .pill:not(.primary){background:var(--tile)}
  #emptyStart svg,#editSample svg{width:16px}
  .introAlt{grid-column:span 2;margin-top:2px}
  .introAlt h3{font-size:18px}
- .introPlans{grid-column:span 2}
- .houses.introPlans{min-height:76px;gap:6px}
- .introPlans button{font-size:clamp(10px,2.8vw,13px);padding:3px 0 6px}
  .top-tools button.pill{font-size:12px;padding:0 10px;gap:4px}
  .sandbox .headrow{margin:7px 0}
  .sandbox .headrow h2{font-size:19px}
@@ -817,3 +800,101 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 #makeOwn{width:100%;margin-top:16px}
 @media(max-width:760px){.visiting aside:has(.guest){height:fit-content;max-height:30dvh}.visiting .guest p{display:block;margin:6px 0}.visiting #makeOwn{margin-top:6px}}
 .visiting #kitchen{bottom:0}
+
+/* Lichterkette */
+#kitchen{overflow:hidden;pointer-events:none}
+#bulbs{position:absolute;inset:0 auto auto 0;width:1672px;height:941px;transform-origin:0 0;opacity:1;transition:opacity .55s}
+#bulbs.still{opacity:0}
+#bulbs i,#bulbs i:after{display:block;position:absolute;border-radius:50%;pointer-events:none}
+#bulbs i:after{content:'';inset:0;animation:soften var(--period) ease-in-out var(--phase) infinite;background:radial-gradient(circle,#8c370161 4%,#b856005e 18%,#a54b000f 32%,transparent 61%)}
+@keyframes warm{0%,100%{opacity:var(--glow);transform:scale(1.09)}44%{opacity:.08;transform:scale(.91)}67%{opacity:.35;transform:scale(.99)}}
+@keyframes soften{0%,100%{opacity:0}47%{opacity:1}}
+#bulbs i:before{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fffad2f5 0%,#ffed94dc 18%,#ffbe3d80 25%,#ff9b243b 36%,#ff940e14 54%,transparent 72%);animation:warm var(--period) ease-in-out var(--phase) infinite}
+#bulbs.still i:before,#bulbs.still i:after{animation-play-state:paused}
+#lightMode[aria-pressed=true]{color:#684414}#lightMode[aria-pressed=true] svg{color:#c27d1d;fill:#ffe6a1}
+#lightMode[aria-pressed=false]{color:#776557}
+#weather,#lightMode{padding:0}
+#lightMode[aria-pressed=false] svg{opacity:.68}
+
+/* Die Vorschau aufs Zimtdorf ist ein Hinweis ohne Aktion. */
+#villageSoon{display:flex;align-items:center;gap:10px;margin:12px auto 0;padding:5px 12px 5px 4px;border:1px solid #e8d9bf;border-radius:17px;background:#fcf5e8;color:#4f3524;cursor:default}
+#villageSoon b{font:700 clamp(17px,1.43vw,22px)/1.2 Fraunces,Georgia,serif;letter-spacing:-.55px}
+#villageSoon small{font-weight:800;font-size:12px;margin:0 0 0 auto;padding:5px 9px;border-radius:20px;white-space:nowrap;opacity:1;color:#755124;background:#f4e5ca}
+.villageArt{display:block;position:relative;width:29%;aspect-ratio:2/1;pointer-events:none}
+.villageArt img{position:absolute;width:43%;top:5%;left:0}
+.villageArt img:nth-child(2){left:auto;right:0;transform:scaleX(-1)}
+.villageArt img:last-child{width:50%;top:10%;left:25%}
+
+/* Auswahl der vier Bausätze */
+.kitCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px;flex:1;min-height:226px}
+.kitCards button{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:0;position:relative;min-width:0;padding:7px 5px 12px;color:#52331f;border-radius:18px;background:linear-gradient(160deg,#fcf4e7,#f3e5d1);box-shadow:inset 0 0 0 1px #b2834f27;font:700 clamp(16px,1.12vw,20px)/1.18 Fraunces,Georgia,serif;letter-spacing:-.5px}
+.kitCards img{width:100%;height:100%;object-fit:contain;mask-image:linear-gradient(to right,transparent,#000 9% 91%,transparent);pointer-events:none;transition:transform .22s}
+.kitCards button:hover img{transform:translateY(-2px)}
+.kitCards button[aria-pressed=true]{color:#114c3c;background:linear-gradient(155deg,#f3f7ea,#dcecdc);box-shadow:inset 0 0 0 2px #19624c}
+.kitCards svg{position:absolute;right:8px;top:8px;background:#165845;color:#fff;width:21px;height:21px;border-radius:50%;padding:3px;stroke-width:3;opacity:0}
+.kitCards [aria-pressed=true] svg{opacity:1}
+.kitSummary{gap:6px;justify-content:space-evenly}
+.kitSummary b{font-weight:inherit}
+@media(min-width:761px){
+ .intro aside:has(.kitCards){max-height:min(calc(100% - var(--gap)*2),calc(var(--side)*1.24 + 337px));margin-block:auto}
+ .intro #content:has(.kitCards){padding:clamp(16px,2.4vh,30px) clamp(18px,1.6vw,32px)}
+ .introHead h2{font-size:clamp(28px,2.1vw,38px);letter-spacing:-1.3px}
+ .introHead p{margin:8px 0 clamp(14px,2.1vh,23px);text-wrap:balance}
+}
+@media(min-width:761px) and (max-height:745px){
+ .introHead p{display:none}
+ .introHead h2{margin-bottom:14px}
+ .intro #guidedBack{padding-block:2px}
+ .intro #content:has(.entryMenu){padding-block:17px 10px}
+ .entryMenu p{margin-bottom:14px}
+ .entryMenu h2{margin-top:5px}
+ .menuChoices button{min-height:85px}
+ .menuArt{height:65px}
+ .entryMenu #resume,.entryMenu #editSample{margin-top:8px}
+ .kitSummary{margin:12px 0}
+}
+@media(max-width:760px){
+ .intro:has(#villageSoon) main{--shelf:clamp(270px,39dvh,342px)}
+ .intro:has(#villageSoon) #kitchen{bottom:0}
+ .intro #content:has(#villageSoon){padding-block:9px}
+ .intro:has(#villageSoon) .entryMenu h2{margin-block:0 7px}
+ .intro:has(#villageSoon) .menuArt{height:clamp(40px,7dvh,68px)}
+ .intro:has(#villageSoon) .menuChoices button{min-height:90px}
+ #villageSoon{margin-top:8px;padding:3px 12px 3px 5px;gap:8px;border-radius:14px}
+ #villageSoon .villageArt{width:73px}
+ #villageSoon small{font-size:11px;padding:4px 8px}
+ .intro:has(.kitCards) main{--shelf:clamp(256px,39dvh,330px)}
+ .intro #content:has(.kitCards){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:8px;padding:12px 14px}
+ .intro #guidedBack,.introHead,.kitCards{grid-column:1/-1}
+ .introHead h2{font-size:24px;margin:0}
+ .introHead p{display:none}
+ .kitCards{min-height:112px;gap:7px}
+ .kitCards button{grid-template-columns:40% 1fr;grid-template-rows:100%;text-align:left;padding:2px 3px;border-radius:13px;font-size:clamp(13px,3.8vw,18px)}
+ .kitCards svg{width:15px;height:15px;padding:2px;right:auto;left:4px;top:4px}
+ #begin,#skip{padding:0 3px;gap:5px;font-size:clamp(12px,3.6vw,16px);height:44px;margin:0}
+ #skip{background:#f4e8d7}
+ #begin svg,#skip svg{width:17px}
+}
+@media(max-width:360px){
+ .kitCards button{grid-template-columns:35% 1fr;font:800 12px/1.1 Nunito,sans-serif;letter-spacing:-.3px}
+ #begin svg,#skip svg{display:none}
+ .entryMenu .buildVersion,.entryMenu .githubLink{margin-inline:2px;font-size:10px}
+}
+
+@media(max-width:760px) and (max-height:720px){
+ .intro:has(#villageSoon) .menuArt{height:40px}
+ .intro #content:has(#villageSoon){padding-block:6px}
+ .intro:has(#villageSoon) #editSample,.intro:has(#villageSoon) #resume{margin-top:5px}
+ .intro:has(#villageSoon) .entryMenu h2{font-size:24px}
+}
+@media(min-width:541px) and (max-width:760px) and (max-height:540px){
+ .intro:not(.visiting) main{flex-direction:row}
+ .intro:not(.visiting) #kitchen{bottom:0}
+ .intro:not(.visiting) aside{width:clamp(282px,45vw,334px);height:100%;border-radius:20px 0 0 20px}
+ .intro .top-tools{flex-direction:row}
+ .kitCards button{grid-template-columns:35% 1fr;font:800 12px/1.1 Nunito,sans-serif}
+ #begin,#skip{font-size:13px}
+ #begin svg,#skip svg{display:none}
+ .entryMenu .buildVersion,.entryMenu .githubLink{margin-inline:2px;font-size:10px}
+ .entryMenu small{font-size:11px}
+}

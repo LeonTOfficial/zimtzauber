@@ -7,7 +7,7 @@
 <meta name="description" content="Baue dein eigenes Lebkuchenhaus in 3D und dekoriere es mit Bonbons, Keksen und handgemalter Glasur.">
 <title>Zimtzauber · Deine 3D-Lebkuchenbackstube</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 </head>
 <body>
 <header>
@@ -34,6 +34,7 @@
    <button id="directFree" class="pill float"><i data-icon="plus"></i>Frei bauen</button>
    <button id="templates" class="pill float"><i data-icon="templates"></i>Vorlagen</button>
    <button id="weather" class="circle float" title="Abendlicht einschalten" aria-label="Abendlicht einschalten" data-icon="moon"></button>
+   <button id="lightMode" class="circle float" aria-label="Lichterkette" aria-pressed="false" data-icon="sparkle"></button>
    <button id="partList" class="pill float" title="Bauteilliste" aria-label="Bauteilliste" hidden><i data-icon="list"></i><span class="listText">Bauteile</span><span id="partCount"></span></button>
   </div>
   <button id="help" class="circle float" title="So geht’s" aria-label="Hilfe" data-icon="help"></button>
@@ -66,5 +67,5 @@
 <dialog id="dialog" aria-labelledby="modalHeading"><button id="close" aria-label="Schließen" data-icon="x"></button><div id="modal"></div></dialog>
 <input id="file" type="file" hidden accept=".json,application/json">
 <noscript>Bitte aktiviere JavaScript, um dein Lebkuchenhaus zu bauen.</noscript>
-<script src="bundle.js?v=15"></script>
+<script src="bundle.js?v=16"></script>
 </body></html>
