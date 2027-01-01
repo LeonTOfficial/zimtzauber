@@ -1,3 +1,23 @@
+import emblem from '../logo.svg';
+const site='https://leontofficial.github.io/zimtzauber/';
+const mark=new Image(120,120);
+mark.src=emblem;
+async function postcard(source){
+ const sheet=document.createElement('canvas'),w=sheet.width=source.width,h=sheet.height=source.height;
+ const g=sheet.getContext('2d');
+ g.drawImage(source,0,0);
+ const scale=Math.min(w/1080,h/870);
+ g.translate(w-481*scale,h-119*scale);g.scale(scale,scale);
+ g.fillStyle='rgba(255,250,238,.93)';
+ g.beginPath();g.roundRect(0,0,456,94,27);g.fill();
+ g.drawImage(mark,15,12,70,70);
+ g.fillStyle='#135442';g.font='700 36px Fraunces,serif';g.fillText('Zimtzauber',98,43);
+ g.font='800 20px Nunito,sans-serif';g.fillStyle='#70432e';
+ g.fillText('leontofficial.github.io/zimtzauber',99,73,340);
+ const blob=await new Promise(resolve=>sheet.toBlob(resolve,'image/png'));
+ if(!blob)throw Error('PNG');
+ return new File([blob],'Zimtzauber.png',{type:'image/png'});
+}
 import {sound} from './sound.js';
 import room from '../backstube.webp';
 import {ic} from './icons.js';
@@ -21,7 +41,7 @@ export function openPhoto(studio,night,modal,paint,download,notice){
   '<div class="cameraBar"><div>'+tool('photoOrbit','spin','Drehen')+tool('photoPan','hand','Verschieben')+'</div><span id="photoTip">Ziehen zum Drehen</span><div>'+tool('photoOut','minus','Verkleinern')+tool('photoIn','plus','Vergrößern')+tool('photoHome','reset','Ansicht zurücksetzen')+'</div></div>'+
   '<div class="segments" role="group" aria-label="Bildformat">'+choices+'</div><p id="photoError" role="status" hidden></p>'+
   '<div class="photoActions"><button id="savePhoto" class="pill primary" disabled>'+ic('download',18)+'Foto speichern</button>'+
-  '<button id="sharePhoto" class="pill" hidden disabled>'+ic('share',18)+'Teilen</button></div></div>');
+  '<button id="sharePhoto" class="pill" disabled>'+ic('share',18)+'Teilen</button></div><small class="shareHint">Nur beim Teilen mit Hauslogo und Webadresse</small></div>');
  const preview=get('photoPreview'),popup=get('dialog'),save=get('savePhoto'),share=get('sharePhoto'),error=get('photoError');
  const world=get('world'),stage=get('stage'),ctx=preview.getContext('2d');
  const orientation=()=>({yaw:studio.yaw,elev:studio.elev,zoom:studio.zoom,pan:studio.pan.clone()});
@@ -32,7 +52,7 @@ export function openPhoto(studio,night,modal,paint,download,notice){
  still.id='photoBehind';still.width=world.width;still.height=world.height;
  studio.render();still.getContext('2d').drawImage(world,0,0);
  world.after(still);world.style.opacity=0;
- let current=0,file,task,delay,index=0,ended=false,span=studio.span;
+ let current=0,file,card,task,delay,index=0,ended=false,span=studio.span;
  const fail=t=>{error.textContent=t;error.hidden=false};
  const update=async (id,draft)=>{
   try{
@@ -54,11 +74,12 @@ export function openPhoto(studio,night,modal,paint,download,notice){
    if(id!==current||ended)return;
    if(!png)throw Error('PNG');
    file=png;save.disabled=false;
-   if(sharing){
-    file=new File([png],'Zimtzauber.png',{type:'image/png'});
-    try{share.hidden=!navigator.canShare({files:[file]});share.disabled=share.hidden}catch{share.hidden=true}
-   }
-  }catch{if(id===current)fail('Das Foto ließ sich nicht erstellen. Wähle ein anderes Format.')}
+   await mark.decode();
+   if(id!==current||ended)return;
+   const decorated=await postcard(preview);
+   if(id!==current||ended)return;
+   card=decorated;share.disabled=false;
+  }catch{if(id===current&&!ended)fail(save.disabled?'Das Foto ließ sich nicht erstellen. Wähle ein anderes Format.':'Nur das Original ist verfügbar.')}
  };
  const points=new Map();
  function schedule(draft=false){
@@ -122,13 +143,22 @@ export function openPhoto(studio,night,modal,paint,download,notice){
   sound('camera');download(file,'.png');notice('Foto erstellt · '+preview.width+' × '+preview.height+' px');popup.close();
  };
  share.onclick=async()=>{
-  try{sound('camera');await navigator.share({files:[file],title:'Mein Lebkuchenhaus'})}
-  catch(e){if(e.name!=='AbortError')fail('Teilen ist hier nicht verfügbar. Du kannst dein Foto speichern.')}
+  if(!card||share.disabled)return;
+  sound('camera');
+  const data={files:[card],title:'Mein Lebkuchenhaus',text:'Bau auch dein eigenes Häuschen mit Zimtzauber!',url:site};
+  try{
+   if(sharing&&navigator.canShare({files:[card]})){
+    await navigator.share(navigator.canShare(data)?data:{files:[card]});
+    return;
+   }
+  }catch(e){if(e.name==='AbortError')return}
+  download(card,'.png');
+  notice('Bild mit Webadresse zum Teilen gespeichert.');popup.close();
  };
  const resize=()=>schedule();
  window.addEventListener('resize',resize);
  popup.addEventListener('close',()=>{
-  ended=true;++current;cancelAnimationFrame(task);clearTimeout(delay);file=null;points.clear();
+  ended=true;++current;cancelAnimationFrame(task);clearTimeout(delay);file=card=null;points.clear();
   window.removeEventListener('resize',resize);
   preview.width=preview.height=1;
   preview.parentElement?.remove();

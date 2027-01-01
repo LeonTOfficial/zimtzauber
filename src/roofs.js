@@ -122,8 +122,9 @@ export function designRoof(plan,settings,blocks,glued=false){
  };
  if(kind==='gable'&&plan.rectangle){
   const i=+rotate,front=sides[i],width=(front.w+sides[i+2].w)/2,depth=(sides[1-i].w+sides[3-i].w)/2;
-  const run=width/2,pitch=Math.atan2(rise-.16,run);
-  const r=rise-thickness/Math.cos(pitch);
+  // Exact slope from the outer ridge to the wall contact, accounting for thickness.
+  const run=width/2,pitch=Math.atan2(rise,run)-Math.asin(thickness/Math.hypot(run,rise));
+  const r=run*Math.tan(pitch);
   for(const j of [i,i+2]){
    const {mid,out}=sides[j];
    add('triangle',{x:mid.x,z:mid.y,y:level,a:angle(out),w:width,r,h:0});

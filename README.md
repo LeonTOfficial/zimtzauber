@@ -25,17 +25,17 @@
 
 1. **Zuschneiden** · Wähle Honig, Kakao oder Karamell. Zieh das Messer nach links und bewege es auf der Schnittlinie vor und zurück.
 2. **Kleben** · Stell die erste Wand auf den Boden. Tippe auf den Spritzbeutel und zieh die gestrichelte Fuge mit Zuckerguss nach.
-3. **Verzieren** · Male Bögen über die Fenster, setze ein Herz auf den Giebel oder lege eine Reihe Schokolinsen auf den Dachfirst. Mit **Bunt** wechselt die Farbe nach jeder Linse.
+3. **Verzieren** · Male Bögen über die Fenster, setze ein Herz auf den Giebel oder lege eine Reihe Schokolinsen auf den Dachfirst. Die bunte Schokolinse ist schon ausgewählt. Sie wechselt bei jedem Tippen die Farbe und hält auch auf Zierguss.
 
 ## Was möchtest du bauen?
 
 | Einstieg | So geht’s los |
 | --- | --- |
 | **Frei bauen** | Zieh auf dem leeren Brett deinen Boden auf. Sobald die Wände einen geschlossenen Grundriss bilden, kannst du ein passendes Dach ausprobieren. |
-| **Vorlagen** | Wähle einen von vier Bausätzen. Setze die Teile Schritt für Schritt zusammen oder fang direkt mit der Deko an. |
+| **Vorlagen** | Wähle einen von vier Bausätzen. Folge der Anleitung bis zu den letzten Streuseln oder verziere das Haus nach deinen Ideen. |
 | **Dieses Haus umbauen** | Öffne das Honighäuschen vom Startbild und ändere einzelne Platten oder die Verzierung. |
 
-Beim ersten freien Bau zeigt dir das Spiel den nächsten Handgriff. Später kannst du die Tour über **? → Mitmach-Tutorial starten** wieder aufrufen.
+Beim ersten freien Bau zeigt dir das Spiel den nächsten Handgriff. Nach dem letzten Schritt bekommst du ein frisches Brett. Später kannst du die Tour über **? → Mitmach-Tutorial starten** wieder aufrufen.
 
 ## Wenn die Fenster leuchten
 
@@ -43,7 +43,7 @@ Beim ersten freien Bau zeigt dir das Spiel den nächsten Handgriff. Später kann
 
 Tippe auf den **Mond**, um das Abendlicht einzuschalten. Über die **Musiknote** kannst du den Kamin knistern lassen und die Lautstärke für Musik und Spielgeräusche getrennt einstellen.
 
-Unter **Foto** kannst du das Haus noch einmal drehen, ohne deine Bauansicht zu verändern. Wähle das Originalformat, ein Quadrat oder ein Hochformat und speichere dein Bild als PNG.
+Unter **Foto** kannst du das Haus noch einmal drehen, ohne deine Bauansicht zu verändern. Wähle das Originalformat, ein Quadrat oder ein Hochformat und speichere dein Bild als PNG. Über **Teilen** erhält dein Bild das Zimtzauber-Häuschen und die Webadresse.
 
 ## Gut zu wissen
 

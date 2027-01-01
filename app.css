@@ -754,3 +754,55 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 #startMenu .holdRing{position:absolute;width:calc(100% + 7px);height:auto;opacity:0}
 #startMenu.holding .holdRing{opacity:1;transition:opacity 100ms linear 160ms}
 #startMenu.holding img{transform:scale(.88);transition:transform 100ms ease 160ms}
+
+/* Backstube */
+@media(min-width:1200px){
+ .intro:has(.entryMenu){--side:clamp(395px,28vw,510px)}
+ .intro #content:has(.entryMenu){padding:clamp(26px,3vw,48px) clamp(24px,2vw,36px) 25px}
+ .menuChoices button{min-height:clamp(100px,7vw,127px)}
+ .entryMenu h2{font-size:clamp(40px,3.3vw,57px)}
+ .entryMenu p,.entryMenu #resume,.entryMenu #editSample{font-size:clamp(15px,1.12vw,18px)}
+ .entryMenu small,.menuLabel{font-size:clamp(13px,1vw,16px)}
+ .menuChoices b{font-size:clamp(23px,1.85vw,30px)}
+ .menuArt{height:clamp(78px,6.1vw,100px)}
+}
+#coach{padding:9px 10px 9px 14px;gap:14px;border:2px solid #edc987;border-radius:27px;background:#fffbf2;box-shadow:0 6px 26px #54251644}
+#coach strong{font-size:20px}
+#coach b{font-size:16px;border-radius:20px;padding:8px 13px}
+#coach #tutorialDone{font-size:19px;padding:0 7px}
+#coach[data-step="7"] #tutorialDone:not(:empty){color:#155440}
+.lessonDone{z-index:12;position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);background:var(--paper);border:2px solid #ebc37a;box-shadow:0 14px 40px #4e291a4d;border-radius:28px;display:grid;justify-items:center;gap:6px;padding:22px 34px;text-align:center;pointer-events:none;color:#145344;width:max-content;max-width:90%}
+.lessonDone strong{font:700 33px Fraunces}
+.lessonDone img{width:60px}
+.lessonDone i{opacity:0;position:absolute;width:6px;height:12px;border-radius:6px;left:50%;top:48%}
+@media(prefers-reduced-motion:no-preference){
+ #coach[data-step="1"]{animation:helloStep .6s ease-out,coachGlow 1.15s .45s 2}
+ @keyframes helloStep{0%{opacity:0;transform:translate(-50%,-12px) scale(.9)}65%{transform:translateX(-50%) scale(1.055)}}
+ @keyframes coachGlow{50%{box-shadow:0 0 0 8px #f7c66575,0 6px 26px #54251644}}
+ .lessonDone{animation:finishStep 1.95s ease both}
+ @keyframes finishStep{0%,100%{opacity:0;transform:translate(-50%,-40%) scale(.87)}18%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+}
+@media(max-width:760px){
+ #coach{padding:4px 5px 4px 8px;gap:8px}
+ #coach b{font-size:13px;padding:7px 9px}
+ #coach strong,#coach #tutorialDone{font-size:16px}
+}
+.shareHint{font-size:12px;color:#795642;text-align:center;margin-top:-5px}
+.patternTargets{position:absolute;inset:0;pointer-events:none;touch-action:none;overflow:hidden}
+.patternTargets>*{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:auto;touch-action:none}
+.patternTargets button,.patternTargets button:hover:not(:disabled){width:clamp(22px,3vw,34px);height:clamp(22px,3vw,34px);background:var(--swatch);border:2px dashed #fff8df;box-shadow:0 0 0 2px #703b2a90,inset 0 0 0 5px #fff5}
+.patternTargets button:active:not(:disabled){transform:translate(-50%,-50%) scale(.9)}
+.patternTargets .filled{pointer-events:none;opacity:1;border:0;background:none;box-shadow:none}
+.patternTargets img{width:125%;height:125%;object-fit:contain}
+.patternTargets i{width:16px;height:16px;background:#1a6753;border:3px solid #fff9e6;cursor:crosshair}
+.patternTargets i.filled{background:#ffcf53;border:3px solid #fff9e6}
+.patternTargets i:nth-child(3n).filled{background:#ff544f}
+.patternTargets i:nth-child(3n+1).filled{background:#30b880}
+#patternNext,#patternExit{width:100%;margin-top:12px}
+#patternExit{color:#145744;background:#ecf0e5}
+@media(max-width:500px){
+ .patternTargets button{width:23px;height:23px}
+ .patternTargets i{width:13px;height:13px;border-width:2px}
+}
+.roofFit{margin:8px 0}.roofFit button{background:#e2eee6;min-height:38px}
+#addDoor{display:flex;width:100%;margin:8px 0;justify-content:center;min-height:38px;background:#e2eee6;color:#155440}

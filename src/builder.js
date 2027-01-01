@@ -7,7 +7,7 @@ import {showParts} from './partsList.js';
 import {Bench} from './bench.js';
 import * as T from 'three';
 import {ic} from './icons.js';
-import {axis,blockLabel,blockTypes,clamp,completeGable,createBlock,ends,flat,frame,matching,nextID,normalize,onFloor,peak,rd,segment,snapPoint,turn} from './freestyle.js';
+import {axis,blockLabel,blockTypes,clamp,completeGable,fitGableRoof,createBlock,ends,flat,frame,matching,nextID,normalize,onFloor,peak,rd,segment,snapPoint,turn} from './freestyle.js';
 const $=q=>document.querySelector(q),get=id=>document.getElementById(id);
 const button=(id,label,icon)=>'<button id="'+id+'" aria-label="'+label+'" title="'+label+'">'+ic(icon,18)+'</button>';
 const types=['floor',...Object.keys(blockTypes).filter(t=>t!=='floor')];
@@ -143,7 +143,13 @@ export class Builder {
    if(under)this.remove(under);return true;
   }
   if(this.armed){
-   const p=this.point(x,y);
+   let p=this.armed==='roof'&&under?this.point(x,y,under.y+under.h):this.point(x,y);
+   if(this.snap&&this.armed==='roof'&&under&&peak(under)&&matching(under,this.bs).found){
+    const f=frame(under,hit.s[0]==='b');
+    const side=hit.x<0?-1:1;
+    const center=completeGable(under,this.bs).sort((a,b)=>side*f.x.dot(new T.Vector3(b.x-a.x,0,b.z-a.z)))[0];
+    p=new T.Vector3(center.x,0,center.z);
+   }
    if(!this.valid(p))return false;
    if(this.limit())return true;
    const q=snapPoint(p,this.bs,-1,this.snap),b=createBlock(this.armed,nextID(this.bs));
@@ -259,6 +265,10 @@ export class Builder {
    if(this.cutPreview(g.b,g.prev,'w'))return;
    this.unglue(g.b);this.studio.changeTile(this.api.state(),g.b)
   }
+  if(this.snap&&g.type==='create'&&g.b.t==='roof'){
+   const seat=fitGableRoof(g.b,this.bs,true);
+   if(seat){Object.assign(g.b,seat);this.studio.changeTile(this.api.state(),g.b);sound('snap');this.api.notice('An die Giebel angepasst.')}
+  }
   if(g.type==='create'||g.type==='move'&&g.dirty){
    sound('wood');
    if(g.type==='create'&&g.q.snapped&&!flat(g.b))sound('snap');
@@ -305,6 +315,26 @@ export class Builder {
    On('twist',()=>this.rotate());On('dupPanel',()=>this.duplicate());On('delPanel',()=>this.remove(b));
    On('cutTile',()=>this.bench.start(b,{...b}));
    this.gluer.show(b);
+   if(b.t==='port'){
+    const door=document.createElement('button');door.id='addDoor';door.className='mini';door.textContent='Tür einsetzen';
+    door.onclick=()=>this.api.door(b);get('jointNote').after(door);
+   }
+   if(b.t==='roof'){
+    const seat=fitGableRoof(b,this.bs);
+    const tools=document.createElement('div');tools.className='pair roofFit';
+    if(seat&&!locked(b,this.bs)&&Object.keys(seat).some(k=>Math.abs(seat[k]-b[k])>.003)){
+     const fit=document.createElement('button');fit.id='fitGable';fit.textContent='An Giebel anpassen';
+     fit.onclick=()=>{
+      const before=this.api.snap();
+      Object.assign(b,seat);glueNew([b],this.bs,this.pipe,this.glueWidth);
+      sound('snap');this.commit(before,b);
+     };
+     tools.append(fit);
+    }
+    const chimney=document.createElement('button');chimney.id='addChimney';chimney.textContent='Kamin setzen';
+    chimney.onclick=()=>this.api.chimney();tools.append(chimney);
+    get('jointNote').after(tools);
+   }
    if(peak(b)){
     On('makeRoof',()=>this.extend(false));On('houseAuto',()=>this.extend(true));
     if(!mat.found)get('depthMate').oninput=e=>{this.depth=this.api.setRange(e)/100};

@@ -16,6 +16,9 @@ Die bearbeitbaren Module liegen in `src/`. Zum erneuten Bündeln installierst du
 - `src/roofTool.js`, `src/partsList.js` und `src/photo.js` steuern Dachvorschau, Bauteilliste und Fotoexport.
 - `src/bench.js`, `src/cuts.js` und `src/knife.js` berechnen und zeigen Zuschnitte mit dem 3D-Messer.
 - `src/contacts.js` und `src/glueTool.js` erkennen Kontaktflächen und steuern den Spritzbeutel.
+- `src/pattern.js` führt durch die Verzierungen der vier Vorlagen.
+- `src/piping.js` erkennt gehaltene Formen. `src/ridge.js` berechnet die Auflage am Dachfirst und auf Glasurstrichen.
+- `src/treats.js` erzeugt die kurzen Platziergeräusche für die Dekorationen.
 - `src/zimtwerk.js` lädt die 24 eingebetteten 3D-Modelle aus `src/media/zimtwerk/`.
 - `src/dough.js`, `src/royal.js` und `src/platter.js` erzeugen die Teigplatten, den Zuckerguss und das Brett.
 - `src/bakery.js` enthält Bausätze, Konstruktion, Materialien und Glasur.

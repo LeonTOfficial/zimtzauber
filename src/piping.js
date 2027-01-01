@@ -3,8 +3,12 @@ import {clamp,rd,tent} from './freestyle.js';
 // Leave irregular loops and gestures with multiple bends untouched.
 export function refine(pts,f){
  if(pts.length<3)return;
- const round=fitRound(pts,f);
- if(round)return round;
+ if(pts.length>=5){
+  const w=f.width,h=f.height,peak=f.peakHeight||h;
+  const coords=samplesAlong(pts.map(([x,y])=>[x*w,y>1?h+(y-1)*peak:y*h]));
+  const clean=rectangle(coords)||fitRound(coords,{width:1,height:1});
+  if(clean)return clean.map(([x,y])=>[rd(x/w),rd(y>h?1+(y-h)/peak:y/h)]);
+ }
  const [x,y]=pts[0],last=pts.at(-1),w=f.width,h=f.height;
  const dx=(last[0]-x)*w,dy=(last[1]-y)*h,l=dx*dx+dy*dy;
  if(l<.012)return;
@@ -79,7 +83,7 @@ function fitRound(pts,{width:w,height:h}){
  const radius=radii.reduce((a,b)=>a+b)/n;
  if(radius<.055||radius>5)return;
  const errors=radii.map(r=>Math.abs(r/radius-1));
- if(Math.max(...errors)>.27||errors.reduce((a,e)=>a+e*e,0)/n>.011)return;
+ if(Math.max(...errors)>.37||errors.reduce((a,e)=>a+e*e,0)/n>.027)return;
  const angles=local.map(([u,v])=>Math.atan2(v-cy,u-cx));
  let sweep=0,length=0;
  for(let i=1;i<n;i++){
@@ -88,13 +92,54 @@ function fitRound(pts,{width:w,height:h}){
   sweep+=step;length+=Math.abs(step);
  }
  const span=Math.abs(sweep),pi=Math.PI;
- if(length>span*1.22)return;
- const full=Math.abs(span-2*pi)<.78;
- if(!full&&Math.abs(span-pi)>.52)return;
+ if(length>span*1.38)return;
+ const full=Math.abs(span-2*pi)<1.02;
+ if(!full&&Math.abs(span-pi)>.82)return;
  const turn=Math.sign(sweep)*(full?2*pi:pi),steps=full?80:40;
  const start=angles[0]+(sweep-turn)/2;
  return Array.from({length:steps+1},(_,i)=>{
   const t=start+turn*i/steps;
   return [rd((x+cx+radius*Math.cos(t))/w),rd((y+cy+radius*Math.sin(t))/h)];
+ });
+}
+
+// Resample by arc length. Pausing in a corner shouldn't bias the fit.
+function samplesAlong(path){
+ const distances=[0];
+ for(let i=1;i<path.length;i++){
+  const [x,y]=path[i-1],[u,v]=path[i];
+  distances.push(distances[i-1]+Math.hypot(u-x,v-y));
+ }
+ const total=distances.at(-1);
+ if(total<.12)return path;
+ let i=1;
+ return Array.from({length:65},(_,j)=>{
+  const d=total*j/64;
+  while(i<path.length-1&&distances[i]<d)i++;
+  const k=(d-distances[i-1])/(distances[i]-distances[i-1]||1);
+  return path[i-1].map((x,n)=>x+(path[i][n]-x)*k);
+ });
+}
+function rectangle(pts){
+ const [x,y]=pts[0],[u,v]=pts.at(-1);
+ let best;
+ for(let deg=0;deg<90;deg+=2){
+  const angle=deg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const a=pts.map(([x,y])=>x*c+y*s),b=pts.map(([x,y])=>y*c-x*s);
+  const l=Math.min(...a),r=Math.max(...a),t=Math.min(...b),d=Math.max(...b);
+  const w=r-l,h=d-t,k=Math.min(w,h);
+  if(k<.07||Math.hypot(x-u,y-v)>.34*k)continue;
+  const corners=[[l,t],[r,t],[r,d],[l,d]];
+  const errors=a.map((z,i)=>Math.min(z-l,r-z,b[i]-t,d-b[i]));
+  const score=Math.sqrt(errors.reduce((sum,e)=>sum+e*e,0)/a.length)/k;
+  if(score>.084||score>=(best?.score??Infinity))continue;
+  if(corners.some(([m,n])=>!a.some((z,i)=>Math.hypot(z-m,b[i]-n)<k*.16)))continue;
+  best={score,points:corners.map(([m,n])=>[m*c-n*s,m*s+n*c])};
+ }
+ if(!best)return;
+ const corners=best.points;
+ return Array.from({length:65},(_,j)=>{
+  const side=Math.floor(j/16)%4;
+  return corners[side].map((v,i)=>v+(corners[(side+1)%4][i]-v)*(j%16)/16);
  });
 }

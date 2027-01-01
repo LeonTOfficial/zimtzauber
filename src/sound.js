@@ -1,3 +1,4 @@
+import {profiles,impact} from './treats.js';
 import stern from './media/audio/stern.mp3';
 import ofen from './media/audio/ofen.mp3';
 import fire from './media/audio/fire.mp3';
@@ -22,6 +23,12 @@ try{
 const buses={},buffers={},recent={};
 let ctx,index=0,song,fireplace;
 function buffer(name){
+ if(Object.hasOwn(profiles,name)&&!buffers[name]){
+  const data=impact(name,ctx.sampleRate);
+  const clip=ctx.createBuffer(1,data.length,ctx.sampleRate);
+  clip.getChannelData(0).set(data);
+  buffers[name]=Promise.resolve(clip);
+ }
  return buffers[name]??=ctx.decodeAudioData(clips[name].slice().buffer);
 }
 function play(name,bus,level=1,rate=1,loop=false){
@@ -69,7 +76,12 @@ export function sound(name){
  if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:65))return;
  recent[name]=now;
  const variation=.92+Math.random()*.09;
- if(name==='snap')play('click','effects',.54,.73);
+ if(Object.hasOwn(profiles,name)){
+  const [material,hz]=profiles[name];
+  play(name,'effects',material==='beads'?.5:.58,.98+Math.random()*.04);
+  play('click','effects',material==='soft'?.19:.36,.68+hz/2400);
+ }
+ else if(name==='snap')play('click','effects',.54,.73);
  else if(name==='click')play(name,'effects',.78,.85+Math.random()*.23);
  else play(name,'effects',({done:.52,cut:1.55,wood:1.85})[name]??1,['done','camera'].includes(name)?1:variation);
 }

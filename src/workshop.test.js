@@ -166,3 +166,75 @@ test('The narrow edges cover real plate thickness and meet at the corners',()=>{
  assert.ok(!ds.faces['edge:f2:1']);
  assert.equal(crossing(ds.faces['edge:f2:0'],ds.faces['edge:f2:2']),undefined);
 });
+
+import {nearestIcing} from './ridge.js';
+import {profiles,impact} from './treats.js';
+
+test('Crooked rotated rectangle closes with four perpendicular corners',()=>{
+ const pts=[];
+ for(const [x,y,dx,dy] of [[-.5,.2,1,0],[.5,.2,0,.55],[.5,.75,-1,0],[-.5,.75,0,-.55]]){
+  for(let i=0;i<17;i++){
+   const a=x+i*dx/17+.009*Math.sin(i),b=y+i*dy/17+.006*Math.cos(i);
+   pts.push([(.8*a-.6*b)/2,.6*a+.8*b]);
+  }
+ }
+ const clean=refine(pts,{width:2,height:1});
+ assert.equal(clean.length,65);
+ assert.deepEqual(clean.at(-1),clean[0]);
+ const [a,b,c]=[clean[0],clean[16],clean[32]];
+ assert.ok(Math.abs((b[0]-a[0])*(c[0]-b[0])*4+(b[1]-a[1])*(c[1]-b[1]))<.002);
+});
+test('Candy sits on a diagonal icing stroke only where there is contact',()=>{
+ const line={s:'front',pts:[[-.5,.1],[.5,.9]],type:'pipe',size:.12};
+ const f={width:2,height:1};
+ const point={s:'front',x:.25,y:.7};
+ assert.ok(nearestIcing(line,point,f).distance<.0001);
+ assert.ok(icingHeight([line],point,f)>.07);
+ assert.equal(icingHeight([line],{...point,x:-.25},f),0);
+ assert.equal(icingHeight([line],{...point,s:'back'},f),0);
+});
+test('Every confection has an individual bounded, non-silent impact',()=>{
+ const distinct=new Set();
+ for(const k of Object.keys(profiles)){
+  const a=impact(k,48000);
+  assert.ok(a.every(x=>Number.isFinite(x)&&Math.abs(x)<.8));
+  assert.ok(a.some(x=>Math.abs(x)>.04));
+  distinct.add(a.slice(0,40).join(','));
+ }
+ assert.equal(distinct.size,50);
+});
+
+import {Ray} from 'three';
+import {fitGableRoof,frame,doorTarget} from './freestyle.js';
+test('Refitting a loose roof on tall or wide gables meets the ridge and both glue lines',()=>{
+ for(const [w,r,a] of [[3.26,2.1,0],[1.45,3.2,90],[4.5,1.1,32],[5,3.7,-90]]){
+  const g=part('port',1,{w,r,a,h:2.4});
+  const bs=[g,...completeGable(g,[g],true,2.4)];
+  bs.forEach(b=>b.glued=false);
+  const roof=bs.at(-1),other=bs.at(-2);
+  Object.assign(roof,{h:1.75,pitch:32});
+  const seat=fitGableRoof(roof,bs);
+  assert.ok(seat);Object.assign(roof,seat);
+  const upper=b=>{const f=frame(b);return f.origin.addScaledVector(f.y,f.height)};
+  assert.ok(upper(roof).distanceTo(upper(other))<.004);
+  assert.ok(Math.abs(roof.pitch-Math.atan2(r,w/2)*180/Math.PI)<.001);
+  assert.ok([1,2].every(id=>available(roof,bs).some(j=>j.id===id)));
+  assert.equal(fitGableRoof({...roof,id:8},bs,true),undefined);
+  assert.ok(validateBlocks(bs));
+ }
+});
+test('Doors snap to the front and back of rotated arches, never through an intervening panel',()=>{
+ for(const a of [-90,0,42])for(const side of ['f','b']){
+  const b=part('port',1,{a,w:1.6,x:.64,z:-1.25,y:.163});
+  const ds={faces:{},c:{blocks:[b]}};
+  registerBlock(ds,b);
+  const f=ds.faces[side+1],{d,v}=ds.faces.i1.door;
+  const ray=new Ray(f.origin.clone().addScaledVector(f.z,4).addScaledVector(f.x,d*.8).addScaledVector(f.y,.4),f.z.clone().negate());
+  const {hit}=doorTarget(ds,ray,Infinity);
+  assert.equal(hit.s,side+1);assert.equal(hit.x,0);assert.ok(hit.doorFit);
+  assert.ok(Math.abs(hit.y*f.height-(d+v)/2)<1e-6);
+  assert.equal(doorTarget(ds,ray,3),undefined);
+  ray.origin.addScaledVector(f.x,.42);
+  assert.equal(doorTarget(ds,ray,Infinity),undefined);
+ }
+});

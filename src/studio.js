@@ -1,6 +1,6 @@
-import {ridges} from './ridge.js';
+import {ridges,nearestIcing} from './ridge.js';
 import {freeTile} from './bakery.js';
-import {top,registerBlock,moveTile,surface,jambHit} from './freestyle.js';
+import {top,registerBlock,moveTile,surface,jambHit,doorTarget} from './freestyle.js';
 import * as T from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {V,anchor,visible,dimensions,object3d,mount,stroke,structure,items,defaultColors,pi,attach} from './bakery.js';
@@ -152,8 +152,8 @@ export class Studio{
   const prev=this.objects[i];
   if(prev){this.scene.remove(prev);discard(prev)}
   this.objects[i]=this.make(p,i);
-  if(p.pts&&this.ds.faces[p.s]?.ridge){
-   this.ds.parts.forEach((c,j)=>{if(!c.pts&&c.s===p.s)mount(this.ds,c,this.objects[j])});
+  if(p.pts){
+   this.ds.parts.forEach((c,j)=>{if(!c.pts&&c.s===p.s&&this.objects[j])mount(this.ds,c,this.objects[j])});
   }
   this.renderer.shadowMap.needsUpdate=true;
  }
@@ -169,7 +169,7 @@ export class Studio{
  }
  clearPreview(){
   if(!this.ghost)return false;
-  this.scene.remove(this.ghost);this.ghost.traverse(m=>{if(m.isMesh)m.material.dispose()});this.ghost=null;return true;
+  this.scene.remove(this.ghost);discard(this.ghost);this.ghost.traverse(m=>{if(m.isMesh)m.material.dispose()});this.ghost=null;return true;
  }
  view(w,h,ratio){
   let {target,renderer,camera,ds,zoom,elev,yaw}=this;
@@ -207,7 +207,7 @@ export class Studio{
   renderer.setRenderTarget(this.target);renderer.render(scene,camera);
   renderer.setRenderTarget(null);renderer.render(post,camera);
  }
- pick(x,y,parts=true,decorate=false){
+ pick(x,y,parts=true,decorate=false,overIcing=false,door=false){
   this.ray.setFromCamera({x:x*2-1,y:1-y*2},this.camera);
   let nearest=Infinity,hit=null;
   if(this.ds.free){
@@ -242,10 +242,27 @@ export class Studio{
    if(f.ridge)a.x=0;
    nearest=k;hit=a;
   }
+  if(door&&this.ds.free){
+   const seat=doorTarget(this.ds,this.ray.ray,nearest);
+   if(seat)({hit,nearest}=seat);
+  }
   let id=-1;
-  if(parts){
-   let hits=this.ray.intersectObjects(this.objects.filter(o=>o.visible),true);
-   const hitPart=hits.find(v=>v.object.material.blending!==T.AdditiveBlending);if(hitPart&&hitPart.distance<nearest+.045)id=hitPart.object.userData.id;
+  if(parts||overIcing){
+   const targets=this.objects.filter((o,i)=>o.visible&&(parts||this.ds.parts[i]?.pts));
+   const hits=this.ray.intersectObjects(targets,true);
+   const v=hits.find(v=>v.object.material.blending!==T.AdditiveBlending);
+   if(v&&v.distance<nearest+.045){
+    id=v.object.userData.id;
+    const line=this.ds.parts[id];
+    if(overIcing&&line?.pts&&hit?.doorFit)id=-1;
+    else if(overIcing&&line?.pts){
+     const f=this.ds.faces[line.s],point=v.point.clone();
+     if(this.ds.c.base&&line.s!=='ground')point.y-=.14;
+     const q=f.door?jambHit(this.ds,Number(line.s.slice(1)),point)||hit:anchor(this.ds,line.s,point);
+     if(q)hit=nearestIcing(line,q,f).hit;
+     id=-1;
+    }
+   }
   }
   return {hit,id};
  }

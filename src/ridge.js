@@ -46,16 +46,32 @@ export function ridges(ds){
  }
 }
 
-// Let flat biscuits rest on top of a piped bead, including after reload.
-export function icingHeight(parts,p){
+// Distances are measured on the biscuit, including the two height scales
+// of template gables. Interpolate between samples even on a fast stroke.
+export function nearestIcing(line,p,face){
+ const w=face.width,h=face.height;
+ const height=y=>y>1&&face.peakHeight?h+(y-1)*face.peakHeight:y*h;
+ let d2=Infinity,best;
+ const px=p.x*w,py=height(p.y);
+ let [x,y]=line.pts[0];
+ for(const [u,v] of line.pts){
+  const ax=x*w,ay=height(y),dx=u*w-ax,dy=height(v)-ay;
+  const t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1)));
+  const dist=(ax+t*dx-px)**2+(ay+t*dy-py)**2;
+  if(dist<d2){
+   d2=dist;best={s:line.s,x:x+(u-x)*t,y:y+(v-y)*t};
+  }
+  x=u;y=v;
+ }
+ return {hit:best,distance:Math.sqrt(d2)};
+}
+export function icingHeight(parts,p,face={width:1,height:1}){
  let lift=0;
  for(const line of parts||[]){
-  if(line.s!==p.s||line.type!=='pipe'||!line.pts)continue;
-  let previous=line.pts[0][1];
-  for(const [,current] of line.pts){
-   if((previous-p.y)*(current-p.y)<=0){lift=Math.max(lift,line.size*.57);break}
-   previous=current;
-  }
+  if(line.s!==p.s||!line.pts)continue;
+  const {distance}=nearestIcing(line,{x:0,...p},face);
+  const r=line.size*(line.type==='sprinkles'?.25:.5);
+  if(distance<=r+.002)lift=Math.max(lift,line.size*.18+Math.sqrt(Math.max(0,r*r-distance*distance))-.003);
  }
  return lift;
 }

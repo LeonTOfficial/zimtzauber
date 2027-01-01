@@ -23,12 +23,12 @@ export function randomSeed(n=36){return ()=>((n=(Math.imul(n,1664525)+1013904223
 function mat(c,r=.52,m=0){let k=c+':'+r+':'+m;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color:c,roughness:r,metalness:m}));return mats.get(k)}
 export const palette=['#d72232','#fff4da','#f79ab3','#f5b531','#26a67b','#64bded','#75402d'];
 export const flavours=['Honig','Kakao','Karamell'];
-export const items={...zwItems,
+export const items={...zwItems,chimney:['Kamin',1],
  peppermint:['Bonbon',.39],cane:['Zuckerstange',.95],heart:['Herz',.41],drop:['Geleedrop',.31],lentil:['Schokolinse',.24],star:['Stern',.44],man:['Männchen',.9],flake:['Flocke',.49],pine:['Tanne',1.33],
  pretzel:['Brezel',.45],choco:['Schokolade',.41],mallow:['Marshmallow',.5],bow:['Schleife',.47],snow:['Schneetanne',1.12],pearl:['Perle',.14],window:['Fenster',.77],door:['Tür',1.28],wreath:['Kranz',.51],
  nonpareil:['Streuseltaler',.35],berry:['Himbeere',.355],domino:['Domino',.46],ivory:['Brezel weiß',.44],cat:['Katze',.54],bear:['Gummibär',.49]
 };
-export const defaultColors={...zwColors,peppermint:0,cane:0,heart:0,drop:4,lentil:5,star:3,man:6,flake:1,pine:4,pretzel:6,choco:6,mallow:2,bow:0,snow:1,pearl:3,window:3,door:6,wreath:4,nonpareil:6,berry:2,domino:3,ivory:1,cat:6,bear:3};
+export const defaultColors={...zwColors,chimney:6,peppermint:0,cane:0,heart:0,drop:4,lentil:5,star:3,man:6,flake:1,pine:4,pretzel:6,choco:6,mallow:2,bow:0,snow:1,pearl:3,window:3,door:6,wreath:4,nonpareil:6,berry:2,domino:3,ivory:1,cat:6,bear:3};
 export const recipes=['Zimthütte','Zuckertraum','Winterwald','Knusperzelt','Leeres Brett'];
 export const cfg0={aframe:false,step:-1,base:false,w:3.26,d:2.86,h:2.03,r:1.55,flavor:0,walls:true,roof:true,windows:true,door:true,chimney:true,trim:true,icing:true,garden:true,theme:0,night:false};
 export function recipe(i=0){
@@ -58,6 +58,10 @@ export function recipe(i=0){
      add(i===3?['drop','lentil','heart','peppermint'][(n+row)%4]:row===0&&n%2===0?'peppermint':'lentil',f,x,y,row===0&&n%2===0?.252:.195,row===0&&n%2===0?sign:colors[(n+row*2)%colors.length],n*15);
     }
    }
+  }
+  for(const s of ['roofR','roofL']){
+   const pts=Array.from({length:41},(_,j)=>[-.88+j*.044,.292+.012*Math.sin(j*Math.PI/5)]);
+   parts.push({type:'sprinkles',s,pts,size:.052,color:1});
   }
   const dot=(type,x,z,size,col,rot=0)=>add(type,'ground',x,-z,size,col,rot);
   dot('man',1.45,d/2+.42,.94,6,13);
@@ -211,12 +215,60 @@ export function bake(root){
  }
  return batch;
 }
+// A cut-to-fit cookie chimney with a dark opening and piped snow cap.
+function chimney(p){
+ const rand=randomSeed(132);
+ box(p,breads[0],0,.378,0,.49,.79,.49,.025);
+ for(const j of [-1,1]){
+  for(let n=0;n<3;n++){
+   const h=.225+n*.191;
+   box(p,breads[1],0,h,j*.245,.46,.014,.011,.005);
+   box(p,breads[1],j*.245,h,0,.011,.014,.46,.005);
+   box(p,breads[1],n%2?.09:-.07,h-.092,j*.245,.012,.175,.011,.004);
+   box(p,breads[1],j*.245,h-.092,0,.011,.175,.012,.004);
+  }
+  for(const k of [-1,1])strip(p,cream,t=>[j*.229,.77*t,k*.229],9,.032);
+ }
+ box(p,breads[1],0,.785,0,.604,.125,.604,.034);
+ box(p,mat(0x371b10,.91),0,.851,0,.396,.013,.396,.006);
+ for(let i=0;i<48;i++){
+  const t=i*pi/24,x=cos(t),z=sin(t),r=.246/Math.max(Math.abs(x),Math.abs(z));
+  ball(p,cream,r*x,.86,r*z,.073,.059+rand()*.04,.073);
+  if(i%5===1)ball(p,cream,r*x*1.14,.818,r*z*1.14,.052,.09+rand()*.08,.052);
+ }
+}
+// The foot follows the surface slope. Only the base is bevelled; the
+// shaft stays upright and the cap stays level however the roof is rotated.
+function mountChimney(o,f,rot,size){
+ const tilt=Math.min(3.2,Math.hypot(f.z.x,f.z.z)/Math.max(.05,f.z.y));
+ const angle=rot*pi/180;
+ o.rotation.set(0,Math.atan2(-f.x.z,f.x.x)+angle,0);
+ o.scale.setScalar(size);
+ const key=tilt+':'+rot;
+ if(o.userData.slope===key)return;
+ o.userData.slope=key;
+ o.traverse(m=>{
+  if(!m.isMesh)return;
+  if(!m.geometry.userData.owned){
+   m.geometry=m.geometry.clone();m.geometry.userData.owned=true;
+   m.geometry.userData.original=m.geometry.attributes.position.clone();
+  }
+  const geo=m.geometry,src=geo.userData.original,dst=geo.attributes.position;
+  for(let i=0;i<src.count;i++){
+   const z=src.getZ(i)*cos(angle)-src.getX(i)*sin(angle);
+   const y=src.getY(i),t=Math.min(1,Math.max(0,y/.25));
+   dst.setY(i,y+tilt*(.266*t-z*(1-t)));
+  }
+  dst.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+ });
+}
 export function object3d(type,col,night=false){
  if(type.startsWith("zw"))return makeZimtwerk(type,col);
  let key=type+':'+col+':'+(type==='window'?night:'');
  if(partCache.has(key))return partCache.get(key).clone();
  let p=new T.Group();
- if(type==='pine'||type==='snow')p.add(pine(type==='pine'?'green':'snow'));
+ if(type==='chimney')chimney(p);
+ else if(type==='pine'||type==='snow')p.add(pine(type==='pine'?'green':'snow'));
  else if(type==='pearl')ball(p,col===3?gold:mat(palette[col],.2),0,0,.43,.5);
  else if(type==='window'||type==='door')arch(p,type==='door',0,night);
  else if(type==='wreath')wreath(p,col);
@@ -244,6 +296,7 @@ export function dimensions(c){
   face(j===1?'right':'left',[j*W,0,0],[0,0,-j],[0,1,0],D,H);
   face(j===1?'roofR':'roofL',[j*(L*C+.164*S),Y-L*S+.164*C,0],[0,0,-j],[-j*C,S,0],Z,L);
  }
+ faces.front.peakHeight=faces.back.peakHeight=c.r;
  for(const key of ['front','back'])addEdges(faces,key,2*W,H,c.r,.179);
  for(const key of ['left','right'])addEdges(faces,key,2*(D-.168),H,0,.174);
  for(const key of ['roofR','roofL'])addEdges(faces,key,2*Z,L+.036,0,.164);
@@ -443,10 +496,31 @@ export function structure(ds){
  return bake(p);
 }
 export function visible(ds,s){if(ds.free)return !!ds.faces[s];s=ds.faces[s]?.edge||s;return s==='ground'||(!(ds.c.aframe&&(s==='left'||s==='right'))&&ds.c.walls&&(!s.startsWith('roof')||ds.c.roof))}
+function zwDoorWidth(o){
+ if(!o.userData.doorWidth){
+  const bounds=new T.Box3();
+  for(const mesh of o.children)bounds.union(mesh.geometry.boundingBox);
+  o.userData.doorWidth=bounds.max.x-bounds.min.x;
+ }
+ return o.userData.doorWidth;
+}
 export function mount(ds,p,o){
  let {s,x,y,rot,size,type}=p;
- o.position.copy(placeAnchor(ds,s,x,y,-.002));o.quaternion.copy(ds.faces[s].door?jambPose(ds.faces[s],x,y).rot:ds.faces[s].rot);
- if(ds.faces[s].ridge)o.position.y+=icingHeight(ds.parts,p);
+ o.position.copy(placeAnchor(ds,s,x,y,icingHeight(ds.parts,p,ds.faces[s])-.002));o.quaternion.copy(ds.faces[s].door?jambPose(ds.faces[s],x,y).rot:ds.faces[s].rot);
+
+ const opening=p.doorFit&&/^[fb]\d+$/.test(s)&&ds.faces['i'+s.slice(1)]?.door;
+ if(opening&&(type==='door'||type==='zw12')){
+  const {d,v}=opening,f=size/items[type][1];
+  o.position.copy(placeAnchor(ds,s,0,(v+d)/2/ds.faces[s].height,-.036));
+  o.rotateZ(rot*pi/180);
+  const w=type==='door'?.82:zwDoorWidth(o),h=type==='door'?1.31:1;
+  const sx=(2*d+(type==='door'?.042:.13))/w,sy=(v+d+.035)/h;
+  o.scale.set(sx*f,sy*f,Math.min(sx,sy)*f);o.visible=visible(ds,s);return;
+ }
+ if(type==='chimney'){
+  o.visible=visible(ds,s);
+  mountChimney(o,ds.faces[s],rot,size);return;
+ }
  let tree=type==='pine'||type==='snow'||type==='zw06';
  if(!ds.faces[s].ridge&&!ds.faces[s].edge&&(s==='ground'||(ds.free&&ds.faces[s].z.y>.999))&&['man','cat','bear','drop','cane','door','window','mallow','zw08','zw10','zw11','zw12','zw23','zw24'].includes(type)){
   o.rotation.set(0,rot*pi/180,0);

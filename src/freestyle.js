@@ -173,10 +173,16 @@ export function completeGable(b,bs,all=false,depth=null){
    if(!bs.some(o=>o.t==='wall'&&Math.hypot(o.x-m.x,o.z-m.z)<.19))add('wall',{x:m.x,z:m.z,y:b.y,a:b.a+j*90,w:Math.abs(span)-.138,h:b.h});
   }
  }
- const pitch=Math.atan2(b.r,b.w/2),over=b.h>.2?.145:.0;
+ // Align the undersides with the slopes, and meet at the *upper* ridge.
+ // For steep roofs a fixed horizontal overhang can eat the whole plate.
+ const run=b.w/2,pitch=Math.atan2(b.r,run),c=Math.cos(pitch),s=Math.sin(pitch);
+ const ridgeExtra=th*s/c;
+ const slope=Math.hypot(run,b.r);
+ const over=b.h>.2?Math.max(0,Math.min(.145/c,.28,b.h*.44/(s||1),5.6-slope-ridgeExtra)):0;
+ const h=Math.min(5.6,slope+over+ridgeExtra);
  for(let j of [-1,1]){
-  const m=mid.clone().addScaledVector(e,j*(b.w/2+over)*.5);
-  add('roof',{x:m.x,z:m.z,y:b.y+b.h-over*Math.tan(pitch),w:Math.abs(span)+.42,h:Math.hypot(b.w/2,b.r)+over/Math.cos(pitch)+th*Math.sin(pitch)*.76,a:b.a+90*j,pitch:pitch/d});
+  const m=mid.clone().addScaledVector(e,j*(run+over*c-h*c/2));
+  add('roof',{x:m.x,z:m.z,y:b.y+b.h-over*s,w:Math.abs(span)+.42,h,a:b.a+90*j,pitch:pitch/d});
  }
  return added;
 }
@@ -202,4 +208,49 @@ export function jambHit(ds,id,point){
  if(Math.abs(Math.hypot(x,Math.max(0,y-v))-d)>.054||z>.002||z< -th-.002)return;
  const t=y<v?(x<0?y:length-y):v+d*Math.atan2(y-v,-x);
  return {s:'i'+id,x:rd(clamp(1+2*z/th,-1,1)),y:rd(clamp(t/length,0,1))};
+}
+
+// A loose rectangular panel can snap to either side of an existing gable pair.
+// Score in board coordinates, excluding seats already occupied by another slab.
+export function fitGableRoof(panel,blocks,automatic=false){
+ if(panel.t!=='roof'||tent(panel))return;
+ let best,score=Infinity;
+ for(const g of blocks){
+  if(!peak(g)||g.r<=0)continue;
+  const m=matching(g,blocks);
+  if(!m.found||Math.abs(m.dist)>5.6)continue;
+  for(const seat of completeGable(g,blocks)){
+   const distance=Math.hypot(panel.x-seat.x,panel.z-seat.z);
+   if(distance>(automatic?Math.max(.65,g.w*.32):Math.max(1.7,g.w*.67)))continue;
+   const occupied=blocks.some(b=>b!==panel&&b.t==='roof'&&!tent(b)&&
+    Math.hypot(b.x-seat.x,b.z-seat.z)<.24&&Math.abs(turn(b.a-seat.a))<8&&Math.abs(b.y-seat.y)<.2);
+   if(occupied)continue;
+   const cost=distance+Math.abs(turn(panel.a-seat.a))/360+Math.abs(panel.y-seat.y)*.035;
+   if(cost>=score)continue;
+   score=cost;
+   const {x,y,z,a,w,h,pitch}=seat;
+   best={x,y,z,a,w,h,pitch};
+  }
+ }
+ return best;
+}
+
+// Give just the two door models a target across the empty arch. Keep the
+// physical jamb and the scene behind it available to all other tools.
+export function doorTarget(ds,ray,nearest){
+ let hit;
+ for(const b of ds.c.blocks){
+  if(b.t!=='port')continue;
+  const s=(ray.direction.dot(ds.faces['f'+b.id].z)>0?'b':'f')+b.id;
+  const face=ds.faces[s],den=ray.direction.dot(face.z);
+  if(den>-.03)continue;
+  const distance=face.origin.clone().sub(ray.origin).dot(face.z)/den;
+  if(distance<=0||distance>nearest+.018)continue;
+  const local=ray.at(distance,v()).sub(face.origin);
+  const x=local.dot(face.x),y=local.dot(face.y),{d,v:rise}=ds.faces['i'+b.id].door;
+  if(y<-.025||Math.hypot(x,Math.max(0,y-rise))>d+.13)continue;
+  hit={s,x:0,y:(rise+d)/2/face.height,doorFit:true};
+  nearest=distance;
+ }
+ return hit&&{hit,nearest};
 }

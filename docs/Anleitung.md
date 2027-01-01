@@ -10,7 +10,7 @@
 
 Ziehe den Griff über **Bauen**, **Deko** und **Zierguss** hoch oder runter. Antippen klappt die Leiste ein oder wieder aus. Das Reglersymbol öffnet den Klebeguss. Auf dem Handy änderst du die Größe direkt am Keks. Am Laptop gibt es zusätzlich Maßregler.
 
-Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Auch nach Updates bleibt es anschließend ausgeblendet. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Wähle unter **Deko → Klassisch → Schokolinse** die Option **Bunt** für einen automatischen Farbwechsel. Ein Farbtupfer schaltet zurück zur festen Farbe.
+Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Tippe im letzten Schritt auf **Fertig**. Nach dem Konfetti beginnt dein eigenes Haus auf einem leeren Brett. Mit **Rückgängig** holst du die Übung zurück. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Beim erneuten Durchspielen bleibt dein Haus erhalten. Unter **Deko** ist die Schokolinse mit **Bunt** vorausgewählt. Ein Farbtupfer schaltet zurück zur festen Farbe.
 
 ## Zurücksetzen
 
@@ -30,7 +30,9 @@ Auch die schmalen Kanten von Boden, Wänden und Dach kannst du mit Zierguss verz
 
 Bei einem Satteldach rastet die Deko mittig zwischen den Dachhälften ein und liegt waagerecht. Ziehe Zierguss entlang des Firsts oder wähle **Auto** und tippe auf die Mitte, um den ganzen First zu verzieren.
 
-Unter **Zierguss** kannst du freihändig zeichnen, eine Kante nachziehen oder eine Fläche automatisch umranden. Halte am Ende eines Strichs etwa eine halbe Sekunde still, um Geraden, Bögen, Halbkreise und Kreise zu glätten.
+Unter **Zierguss** kannst du freihändig zeichnen, eine Kante nachziehen oder eine Fläche automatisch umranden. Halte am Ende eines Strichs etwa eine halbe Sekunde still, um Geraden, Bögen, Halbkreise, Kreise und Rechtecke zu glätten. Auf den fertigen Guss kannst du anschließend Schokolinsen setzen.
+
+**Tür einsetzen** setzt die Tür in die Öffnung eines Türbogens. Du kannst auch unter **Deko** eine Tür auswählen und direkt in den Durchgang tippen. Eine versetzte Tür lässt sich mit dem Finger in die Öffnung ziehen.
 
 Drehe die Ansicht seitlich, um die Innenkante eines Türbogens mit Guss und Schokolinsen zu verzieren. Die beiden Standflächen lassen sich getrennt verkleben.
 
@@ -46,6 +48,10 @@ Drehe die Ansicht seitlich, um die Innenkante eines Türbogens mit Guss und Scho
 Pro Entwurf kannst du 72 Platten und 360 einzelne Dekorationen oder Glasurstriche verwenden. Die Teile lassen sich auch überlappend oder schwebend setzen. Die Backstube simuliert keine Statik. Änderungen an einer einzelnen Platte verschieben die benachbarten Platten nicht automatisch.
 
 ## Dach und Bauteilliste
+
+Bei zwei passenden Giebeln rastet eine neue Dachplatte mit aktivierter Einrasthilfe auf der gewählten Seite ein. Eine bereits platzierte, lose Dachplatte kannst du auswählen und mit **An Giebel anpassen** ausrichten. Falls sie festgeklebt ist, löse sie zuerst.
+
+Wähle die Dachplatte und **Kamin setzen** oder öffne **Deko → Klassisch → Kamin**. Tippe auf die Dachfläche. Der Kamin bleibt senkrecht und lässt sich verschieben.
 
 Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss schließen. Die Oberkanten müssen auf derselben Höhe liegen. **Dach anpassen** erscheint neben **Weiterbauen**. Bei mehreren geschlossenen Umrissen kannst du in der Vorschau mit den Pfeilen wechseln.
 
@@ -65,14 +71,14 @@ Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss sch
 
 1. Wähle **Knusperzelt** für die Variante aus Boden, zwei Dreiecksgiebeln und zwei Dachplatten. Die drei anderen Bausätze haben zusätzlich zwei Seitenwände.
 2. Drücke **Selber bauen** und lege die Bodenplatte auf. Ziehe den Spritzbeutel darüber. **Mit Spritzhilfe** füllt die Klebekanten für dich.
-3. Setze das schwebende Bauteil ein. Die Kamera dreht sich für den nächsten Schritt. Nach der letzten Dachhälfte öffnet sich die Dekoration.
+3. Setze das schwebende Bauteil ein. Die Kamera dreht sich für den nächsten Schritt. Nach der letzten Dachhälfte kannst du mit **Vorlage nachbauen** die Dekoration Schritt für Schritt setzen. Tippe auf die Markierungen und ziehe die Streusel über beide Dachseiten. Mit **Frei verzieren** kannst du jederzeit selbst gestalten.
 4. Unter **Bauen** kannst du den Teig und am Laptop auch die Maße ändern sowie Fenster, Tür, Zierglasur oder Garten hinzufügen. Unter **Deko** findest du beide Dekosets.
 
 ## Dekorieren und speichern
 
-Wähle unter **Deko** zwischen **Klassisch** und **Zimtwerk** mit jeweils 24 3D-Motiven. Jedes Set hat drei Seiten. Auf dem Handy wischst du seitlich durch die Auswahl. Die Zimtwerk-Motive behalten ihre originalen Farben. Tippe auf das Haus oder das Brett, um etwas zu platzieren. Ziehe ein platziertes Motiv zum Verschieben. Ein Klick öffnet seine Werkzeuge. Unter **Zierguss** malst du Linien, Tupfen und Streusel direkt auf die Flächen.
+Wähle unter **Deko** zwischen **Klassisch** mit 25 und **Zimtwerk** mit 24 3D-Motiven. Jedes Set hat drei Seiten. Auf dem Handy wischst du seitlich durch die Auswahl. Die Zimtwerk-Motive behalten ihre originalen Farben. Tippe auf das Haus oder das Brett, um etwas zu platzieren. Ziehe ein platziertes Motiv zum Verschieben. Ein Klick öffnet seine Werkzeuge. Unter **Zierguss** malst du Linien, Tupfen und Streusel direkt auf die Flächen.
 
-Mit dem Mond wechselst du zum Abendlicht. Öffne **Foto** und ziehe direkt auf dem Modell, um es zu drehen. Mit der Hand verschiebst du den Bildausschnitt. Zoome mit zwei Fingern, dem Mausrad oder den Plus- und Minustasten. Der runde Pfeil stellt den ursprünglichen Blickwinkel wieder her. Deine Ansicht beim Bauen bleibt erhalten. Wähle das Originalformat, 1:1, 4:5 oder 9:16. **Foto speichern** lädt die Ansicht als PNG ohne Bedienoberfläche herunter. Auf Geräten, die das Teilen von Bilddateien im Browser unterstützen, erscheint auch **Teilen**. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
+Mit dem Mond wechselst du zum Abendlicht. Öffne **Foto** und ziehe direkt auf dem Modell, um es zu drehen. Mit der Hand verschiebst du den Bildausschnitt. Zoome mit zwei Fingern, dem Mausrad oder den Plus- und Minustasten. Der runde Pfeil stellt den ursprünglichen Blickwinkel wieder her. Deine Ansicht beim Bauen bleibt erhalten. Wähle das Originalformat, 1:1, 4:5 oder 9:16. **Foto speichern** lädt die Ansicht als PNG ohne Bedienoberfläche herunter. **Teilen** erstellt eine Kopie mit Hauslogo und Webadresse. Wenn dein Browser kein Teilen von Bildern unterstützt, wird die Kopie heruntergeladen. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
 
 Die zuletzt bearbeitete Version bleibt im lokalen Speicher dieses Browsers, sofern dieser das Speichern zulässt. Lokale Dateien und veröffentlichte Seiten haben getrennte Speicherbereiche. Sichere ein wichtiges Haus als `.zimt.json`, bevor du die Seite, das Gerät oder den Browser wechselst. Die Verbindungen deiner Platten werden mitgespeichert.
 

@@ -67,8 +67,9 @@ export function groupControls(panel,icon){
  toggle.onclick=()=>{change(!group.classList.contains('expanded'));panel.scrollTop=0};
 }
 
-let running=false;
-export function tutorial(active){
+let running=false,onFinish;
+export function tutorial(active,finish){
+ onFinish=finish;
  running=active;
  if(!active)clear();
 }
@@ -103,11 +104,15 @@ export function coach(builder,mode,parts){
   [n,tip]=[3,'Zieh eine Linie auf dem Boden.'];
  }else [n,tip,target]=[3,'Wähle die Wand.','[data-build=wall]'];
  const card=document.createElement('div');card.id='coach';card.dataset.step=n;card.setAttribute('role','status');
- card.innerHTML='<b>'+n+' / 7</b><div><strong>'+tip+'</strong></div><button id="tutorialDone" aria-label="Tutorial beenden">'+(mode==='ice'?'Fertig':'×')+'</button>';
+ card.innerHTML='<b>'+n+' / 7</b><div><strong>'+tip+'</strong></div><button id="tutorialDone" aria-label="'+(mode==='ice'?'Tutorial abschließen':'Tutorial schließen')+'">'+(mode==='ice'?'Fertig':'×')+'</button>';
  if((n===3&&!target)||(n===4&&builder.gluer.active)||mode==='ice'){
   card.querySelector('div').insertAdjacentHTML('beforeend','<span aria-hidden="true" class="gesture"></span>');
  }
- get('stage').append(card);get('tutorialDone').onclick=()=>tutorial(false);
+ get('stage').append(card);get('tutorialDone').onclick=()=>{
+  const finish=onFinish;
+  tutorial(false);
+  if(mode==='ice')finish?.();
+ };
  if(target){
   const node=document.querySelector(target);
   node?.classList.add('guidedTarget');
