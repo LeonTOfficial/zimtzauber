@@ -1,5 +1,5 @@
 import emblem from '../logo.svg';
-const site='https://leontofficial.github.io/zimtzauber/';
+import {makeLink} from './houseLink.js';
 const mark=new Image(120,120);
 mark.src=emblem;
 async function postcard(source){
@@ -31,7 +31,7 @@ function dimensions(format,stage,mobile){
  return format?[x*Math.floor(scale),y*Math.floor(scale)]:[Math.round(x*scale),Math.round(y*scale)];
 }
 const tool=(id,icon,label)=>'<button id="'+id+'" aria-label="'+label+'" title="'+label+'">'+ic(icon,17)+'</button>';
-export function openPhoto(studio,night,modal,paint,download,notice){
+export function openPhoto(studio,night,modal,paint,download,notice,state,linkModel){
  studio.clearPreview();
  const formats=[null,[1,1],[4,5],[9,16]];
  const choices=formats.map((ratio,i)=>'<button data-format="'+i+'" aria-pressed="'+(i===0)+'">'+
@@ -41,7 +41,7 @@ export function openPhoto(studio,night,modal,paint,download,notice){
   '<div class="cameraBar"><div>'+tool('photoOrbit','spin','Drehen')+tool('photoPan','hand','Verschieben')+'</div><span id="photoTip">Ziehen zum Drehen</span><div>'+tool('photoOut','minus','Verkleinern')+tool('photoIn','plus','Vergrößern')+tool('photoHome','reset','Ansicht zurücksetzen')+'</div></div>'+
   '<div class="segments" role="group" aria-label="Bildformat">'+choices+'</div><p id="photoError" role="status" hidden></p>'+
   '<div class="photoActions"><button id="savePhoto" class="pill primary" disabled>'+ic('download',18)+'Foto speichern</button>'+
-  '<button id="sharePhoto" class="pill" disabled>'+ic('share',18)+'Teilen</button></div><small class="shareHint">Nur beim Teilen mit Hauslogo und Webadresse</small></div>');
+  '<button id="sharePhoto" class="pill" disabled>'+ic('share',18)+'Teilen</button></div><small class="shareHint">Als 3D-Haus oder Foto mit Hauslogo teilen</small></div>');
  const preview=get('photoPreview'),popup=get('dialog'),save=get('savePhoto'),share=get('sharePhoto'),error=get('photoError');
  const world=get('world'),stage=get('stage'),ctx=preview.getContext('2d');
  const orientation=()=>({yaw:studio.yaw,elev:studio.elev,zoom:studio.zoom,pan:studio.pan.clone()});
@@ -142,18 +142,70 @@ export function openPhoto(studio,night,modal,paint,download,notice){
  save.onclick=()=>{
   sound('camera');download(file,'.png');notice('Foto erstellt · '+preview.width+' × '+preview.height+' px');popup.close();
  };
+ const options=document.createElement('section');
+ options.id='shareOptions';options.hidden=true;
+ options.innerHTML='<button id="backToPhoto">'+ic('previous',17)+'Zurück zum Foto</button>'+
+  '<label for="greeting">Dein Gruß</label><textarea rows="3" maxlength="240" id="greeting">Schau dir mein Lebkuchenhaus in 3D an und bau dir auch eins! 🍪</textarea>'+
+  '<button class="pill primary" id="sendHouse" disabled>'+ic('share',18)+'Hauslink teilen</button>'+
+  '<small id="linkInfo" role="status">Hauslink wird vorbereitet …</small>'+
+  '<button class="pill" id="copyHouse" disabled>'+ic('copy',17)+'Text & Link kopieren</button>'+
+  '<button class="pill" id="sendPicture">'+ic('camera',18)+'Foto teilen</button>'+
+  '<small>Das Foto zeigt deine Ansicht mit Hauslogo.</small><textarea id="manualCopy" aria-label="Text zum Kopieren" readonly hidden></textarea>';
+ get('photoFrame').after(options);
+ const frame=get('photoFrame'),info=get('linkInfo'),send=get('sendHouse'),copy=get('copyHouse');
+ const heading=get('modalHeading');
+ let url='',request=0;
+ const message=()=>get('greeting').value.trim();
+ const copyText=async()=>{
+  const text=[message(),url].filter(Boolean).join('\n');
+  try{
+   await navigator.clipboard.writeText(text);
+   info.textContent='Gruß und Hauslink kopiert.';
+  }catch{
+   const box=get('manualCopy');
+   box.value=text;box.hidden=false;box.select();
+   info.textContent='Markierten Text kopieren und in die Nachricht einfügen.';
+  }
+ };
  share.onclick=async()=>{
-  if(!card||share.disabled)return;
+  const token=++request;
+  frame.hidden=true;options.hidden=false;heading.textContent='Dein Haus teilen';
+  get('manualCopy').hidden=true;
+  url='';send.disabled=copy.disabled=true;
+  info.textContent='Hauslink wird vorbereitet …';
+  get('backToPhoto').focus();
+  try{
+   const result=await makeLink(state,pose,linkModel);
+   if(token!==request||ended)return;
+   url=result;send.disabled=copy.disabled=false;
+   info.textContent='Wer den Link hat, kann dein Haus in 3D drehen.';
+   if(!navigator.share)send.hidden=true;
+  }catch{
+   if(token!==request||ended)return;
+   info.textContent=state.cfg.step>=0?'Nach dem letzten Bauschritt kannst du auch den 3D-Link teilen.':'Für dieses Haus ist kein 3D-Link verfügbar. Teile es als Foto.';
+  }
+ };
+ get('backToPhoto').onclick=()=>{
+  request++;frame.hidden=false;options.hidden=true;heading.textContent='Dein Foto';share.focus();
+ };
+ copy.onclick=copyText;
+ send.onclick=async()=>{
+  if(!url)return;
+  try{
+   await navigator.share({title:'Mein Lebkuchenhaus',text:message(),url});
+  }catch(e){if(e.name!=='AbortError')await copyText()}
+ };
+ get('sendPicture').onclick=async()=>{
+  if(!card)return;
   sound('camera');
-  const data={files:[card],title:'Mein Lebkuchenhaus',text:'Bau auch dein eigenes Häuschen mit Zimtzauber!',url:site};
+  // File only. Several share targets discard the attachment when given a URL.
   try{
    if(sharing&&navigator.canShare({files:[card]})){
-    await navigator.share(navigator.canShare(data)?data:{files:[card]});
-    return;
+    await navigator.share({files:[card]});return;
    }
   }catch(e){if(e.name==='AbortError')return}
   download(card,'.png');
-  notice('Bild mit Webadresse zum Teilen gespeichert.');popup.close();
+  info.textContent='Dein Hausfoto wurde als PNG gespeichert.';
  };
  const resize=()=>schedule();
  window.addEventListener('resize',resize);

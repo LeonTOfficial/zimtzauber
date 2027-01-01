@@ -78,7 +78,16 @@ Zeichne mindestens drei gleich hohe Wände, deren Enden sich zu einem Umriss sch
 
 Wähle unter **Deko** zwischen **Klassisch** mit 25 und **Zimtwerk** mit 24 3D-Motiven. Jedes Set hat drei Seiten. Auf dem Handy wischst du seitlich durch die Auswahl. Die Zimtwerk-Motive behalten ihre originalen Farben. Tippe auf das Haus oder das Brett, um etwas zu platzieren. Ziehe ein platziertes Motiv zum Verschieben. Ein Klick öffnet seine Werkzeuge. Unter **Zierguss** malst du Linien, Tupfen und Streusel direkt auf die Flächen.
 
-Mit dem Mond wechselst du zum Abendlicht. Öffne **Foto** und ziehe direkt auf dem Modell, um es zu drehen. Mit der Hand verschiebst du den Bildausschnitt. Zoome mit zwei Fingern, dem Mausrad oder den Plus- und Minustasten. Der runde Pfeil stellt den ursprünglichen Blickwinkel wieder her. Deine Ansicht beim Bauen bleibt erhalten. Wähle das Originalformat, 1:1, 4:5 oder 9:16. **Foto speichern** lädt die Ansicht als PNG ohne Bedienoberfläche herunter. **Teilen** erstellt eine Kopie mit Hauslogo und Webadresse. Wenn dein Browser kein Teilen von Bildern unterstützt, wird die Kopie heruntergeladen. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
+Mit dem Mond wechselst du zum Abendlicht. Öffne **Foto** und ziehe direkt auf dem Modell, um es zu drehen. Mit der Hand verschiebst du den Bildausschnitt. Zoome mit zwei Fingern, dem Mausrad oder den Plus- und Minustasten. Der runde Pfeil stellt den ursprünglichen Blickwinkel wieder her. Deine Ansicht beim Bauen bleibt erhalten. Wähle das Originalformat, 1:1, 4:5 oder 9:16. **Foto speichern** lädt die Ansicht als PNG ohne Bedienoberfläche herunter. Unter **Speichern** kannst du eine Projektdatei herunterladen und später wieder öffnen.
+
+### Einen Zimtgruß verschicken
+
+Öffne **Foto → Teilen** und ändere den Gruß nach Belieben.
+
+- **Hauslink teilen** öffnet die Teilen-Funktion mit deinem Text und einem Link zu einer drehbaren 3D-Ansicht. Die gewählte Blickrichtung bleibt erhalten. Der Ausschnitt passt sich an den Bildschirm an. Wenn eine App den Gruß weglässt, nutze **Text & Link kopieren**.
+- **Foto teilen** schickt ausschließlich die Aufnahme mit Hauslogo und Webadresse. Ohne unterstütztes Teilen-Menü speicherst du so eine PNG-Datei.
+
+Der Link enthält den Bauzustand beim Teilen. Wer ihn erhält, kann das Modell ansehen und den Link weitergeben. Der Entwurf im anderen Browser bleibt erhalten. Es gibt keinen Upload in eine Galerie. Bei sehr aufwendigen Entwürfen, während der Bauanleitung oder in älteren Browsern steht gegebenenfalls nur das Foto zur Verfügung.
 
 Die zuletzt bearbeitete Version bleibt im lokalen Speicher dieses Browsers, sofern dieser das Speichern zulässt. Lokale Dateien und veröffentlichte Seiten haben getrennte Speicherbereiche. Sichere ein wichtiges Haus als `.zimt.json`, bevor du die Seite, das Gerät oder den Browser wechselst. Die Verbindungen deiner Platten werden mitgespeichert.
 

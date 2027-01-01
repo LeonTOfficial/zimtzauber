@@ -1,4 +1,5 @@
-import {profiles,impact} from './treats.js';
+import {profiles,impact,readContacts,takes} from './treats.js';
+import contacts from './media/audio/deko.wav';
 import stern from './media/audio/stern.mp3';
 import ofen from './media/audio/ofen.mp3';
 import fire from './media/audio/fire.mp3';
@@ -22,21 +23,30 @@ try{
 }catch{}
 const buses={},buffers={},recent={};
 let ctx,index=0,song,fireplace;
-function buffer(name){
- if(Object.hasOwn(profiles,name)&&!buffers[name]){
-  const data=impact(name,ctx.sampleRate);
+const variants=new Map();
+let bank,lastDecoration=-Infinity;
+function buffer(name,take){
+ if(!Object.hasOwn(profiles,name))return buffers[name]??=ctx.decodeAudioData(clips[name].slice().buffer);
+ const key=name+'-'+take;
+ if(!buffers[key]){
+  bank??=readContacts(contacts);
+  const data=impact(name,ctx.sampleRate,bank,take);
   const clip=ctx.createBuffer(1,data.length,ctx.sampleRate);
   clip.getChannelData(0).set(data);
-  buffers[name]=Promise.resolve(clip);
+  buffers[key]=Promise.resolve(clip);
  }
- return buffers[name]??=ctx.decodeAudioData(clips[name].slice().buffer);
+ return buffers[key];
 }
-function play(name,bus,level=1,rate=1,loop=false){
+function play(name,bus,level=1,rate=1,loop=false,take=0,pan=0){
  const src=ctx.createBufferSource(),gain=ctx.createGain();
  src.loop=loop;src.playbackRate.value=rate;gain.gain.value=level;
- src.connect(gain).connect(buses[bus]);
+ src.connect(gain);
+ if(pan&&ctx.createStereoPanner){
+  const panner=ctx.createStereoPanner();panner.pan.value=pan;
+  gain.connect(panner).connect(buses[bus]);
+ }else gain.connect(buses[bus]);
  const voice={stop(){voice.cancel=true;src.onended=null;if(voice.started)src.stop()}};
- buffer(name).then(data=>{
+ buffer(name,take).then(data=>{
   if(voice.cancel)return;
   src.buffer=data;src.start();voice.started=true;
  }).catch(()=>{if(get('songName'))get('songName').textContent='Audio konnte nicht geladen werden.'});
@@ -70,16 +80,21 @@ function unlock(){
  }
  if(ctx.state!=='running')ctx.resume().catch(()=>{});
 }
-export function sound(name){
+export function sound(name,pan=0){
  if(!ctx||!settings.effectsOn||!settings.effects||document.hidden)return;
  const now=performance.now();
- if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:65))return;
+ if(now-(recent[name]??-Infinity)<(name==='cream'?495:name==='snap'?175:name==='cut'?640:name==='sprinkles'?155:65))return;
  recent[name]=now;
  const variation=.92+Math.random()*.09;
  if(Object.hasOwn(profiles,name)){
-  const [material,hz]=profiles[name];
-  play(name,'effects',material==='beads'?.5:.58,.98+Math.random()*.04);
-  play('click','effects',material==='soft'?.19:.36,.68+hz/2400);
+  // Never play the same take twice in succession. Keep rapid rows of
+  // sweets a little quieter and the stereo image close to the centre.
+  const prev=variants.get(name);
+  const take=prev==null?Math.floor(Math.random()*takes):(prev+1+Math.floor(Math.random()*(takes-1)))%takes;
+  variants.set(name,take);
+  const level=.76+.24*Math.min(1,(now-lastDecoration)/270);
+  lastDecoration=now;
+  play(name,'effects',level,.976+Math.random()*.048,false,take,Math.max(-1,Math.min(1,pan))*.26);
  }
  else if(name==='snap')play('click','effects',.54,.73);
  else if(name==='click')play(name,'effects',.78,.85+Math.random()*.23);
@@ -111,11 +126,11 @@ export function setupSound(modal,range,setRange,ic){
   for(const [k] of rows){
    const slider=get('vol-'+k);
    slider.oninput=e=>{settings[k]=setRange(e);settings[k+'On']=settings[k]>0;sync()};
-   slider.onchange=()=>{if(k==='effects')sound('click')};
+   slider.onchange=()=>{if(k==='effects')sound('lentil')};
    get('on-'+k).onclick=()=>{
     settings[k+'On']=!settings[k+'On'];
     if(settings[k+'On']&&!settings[k]){slider.value=35;settings[k]=setRange({target:slider})}
-    sync();if(k==='effects')sound('click');
+    sync();if(k==='effects')sound('lentil');
    };
   }
   get('nextSong').onclick=()=>{

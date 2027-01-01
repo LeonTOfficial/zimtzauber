@@ -30,7 +30,7 @@ export function patternGuide({panel,stage,studio,state,advance,exit}){
  let targets=[],finger;
  const next=()=>{
   if(!marker.isConnected)return;
-  sound(dots?'sprinkles':part.items[0]?.type||'cream');
+  if(!seen.size)sound(dots?'sprinkles':part.items[0]?.type||'cream');
   advance(part,step+1===steps.length);
  };
  const info=step===0?'Möchtest du die Vorlage nachbauen?':dots?'Zieh die Streusel über die markierte Linie.':'Tippe auf die Markierungen oder setze die ganze Gruppe.';

@@ -27,4 +27,4 @@ Die 24 Modelle in `src/media/zimtwerk/` und die zugehörigen Vorschauen `thumbs/
 
 ## Musik und Geräusche
 
-Die zwei Instrumentalstücke, der kurze Abschlussklang, das Kaminfeuer und die Geräusche wurden mit OpenAI Sound für Zimtzauber erzeugt. Die MP3-Dateien in `src/media/audio` enthalten zugeschnittene, in der Lautstärke angepasste Aufnahmen. Das Spiel variiert die Tonhöhe der Schokoklicks und spielt für das Einrasten eine tiefere, leisere Variante. Alle Klänge werden beim Bauen des Spiels in `bundle.js` eingebettet.
+Die zwei Instrumentalstücke, der kurze Abschlussklang, das Kaminfeuer und die Geräusche wurden mit OpenAI Sound für Zimtzauber erzeugt. Die MP3-Dateien in `src/media/audio` enthalten zugeschnittene, in der Lautstärke angepasste Aufnahmen. Für die Dekoration enthält `deko.wav` neun zugeschnittene, gefilterte Kontakt- und Streuselgeräusche aus einer eigenen Sound-Generierung. Pro Motiv mischt das Spiel daraus vier Varianten. Beim Aufsetzen folgt der Klang dezent der Position im Bild. Alle Klänge werden beim Bauen des Spiels in `bundle.js` eingebettet.

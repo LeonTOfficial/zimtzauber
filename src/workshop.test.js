@@ -168,7 +168,8 @@ test('The narrow edges cover real plate thickness and meet at the corners',()=>{
 });
 
 import {nearestIcing} from './ridge.js';
-import {profiles,impact} from './treats.js';
+import {readFileSync} from 'node:fs';
+import {profiles,impact,readContacts,takes} from './treats.js';
 
 test('Crooked rotated rectangle closes with four perpendicular corners',()=>{
  const pts=[];
@@ -193,15 +194,26 @@ test('Candy sits on a diagonal icing stroke only where there is contact',()=>{
  assert.equal(icingHeight([line],{...point,x:-.25},f),0);
  assert.equal(icingHeight([line],{...point,s:'back'},f),0);
 });
-test('Every confection has an individual bounded, non-silent impact',()=>{
- const distinct=new Set();
- for(const k of Object.keys(profiles)){
-  const a=impact(k,48000);
-  assert.ok(a.every(x=>Number.isFinite(x)&&Math.abs(x)<.8));
-  assert.ok(a.some(x=>Math.abs(x)>.04));
-  distinct.add(a.slice(0,40).join(','));
+test('All decorations have distinct, quiet, click-free takes on phone and desktop sample rates',()=>{
+ const wav=readFileSync(new URL('./media/audio/deko.wav',import.meta.url));
+ assert.equal(wav.readUInt32LE(24),24000);assert.equal(wav.readUInt16LE(22),1);
+ assert.equal(wav.readUInt16LE(34),16);assert.equal(wav.readUInt32LE(40),wav.length-44);
+ const bank=readContacts(wav);
+ assert.equal(Object.values(bank).reduce((n,x)=>n+x.length,0),(wav.length-44)/2);
+ assert.equal(Object.keys(profiles).length,50);
+ for(const rate of [44100,48000]){
+  const distinct=new Set();
+  for(const name of Object.keys(profiles))for(let i=0;i<takes;i++){
+   const a=impact(name,rate,bank,i);
+   assert.ok(a.every(x=>Number.isFinite(x)&&Math.abs(x)<.16));
+   assert.ok(a.some(x=>Math.abs(x)>.04),name);
+   assert.ok(a[0]===0&&a.at(-1)===0);
+   const energy=Math.sqrt(a.reduce((n,x)=>n+x*x,0)/(.2*rate));
+   assert.ok(energy>.004&&energy<.012,name+' '+energy);
+   distinct.add(a.slice(0,120).join(','));
+  }
+  assert.equal(distinct.size,50*takes);
  }
- assert.equal(distinct.size,50);
 });
 
 import {Ray} from 'three';
@@ -237,4 +249,21 @@ test('Doors snap to the front and back of rotated arches, never through an inter
   ray.origin.addScaledVector(f.x,.42);
   assert.equal(doorTarget(ds,ray,Infinity),undefined);
  }
+});
+
+import {makeLink,readLink} from './houseLink.js';
+test('Shared houses preserve custom pieces, a repeated reference and camera angle but no personal settings',async()=>{
+ const model=()=>({cfg:{step:-1,theme:0},parts:[{type:'lentil',x:.3}]});
+ const original=model();
+ original.name='Privat';original.settings={effects:37};
+ original.cfg.night=true;original.parts.push({...original.parts[0]},{type:'door',doorFit:true});
+ const link=await makeLink(original,{yaw:.23,elev:.72},model);
+ const hash=new URL(link).hash;
+ const {state,view}=await readLink(hash,model,JSON.parse);
+ assert.deepEqual(view,[.23,.72]);assert.deepEqual(state.parts,original.parts);
+ assert.deepEqual(state.cfg,original.cfg);
+ assert.notEqual(state.name,original.name);assert.equal(state.settings,undefined);
+ await assert.rejects(readLink(hash.slice(0,-6),model,JSON.parse));
+ await assert.rejects(readLink('#haus=1.'+'a'.repeat(8001),model,JSON.parse));
+ await assert.rejects(makeLink({...original,cfg:{step:4}},{yaw:0,elev:.1},model));
 });

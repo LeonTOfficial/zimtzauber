@@ -18,7 +18,7 @@ Die bearbeitbaren Module liegen in `src/`. Zum erneuten Bündeln installierst du
 - `src/contacts.js` und `src/glueTool.js` erkennen Kontaktflächen und steuern den Spritzbeutel.
 - `src/pattern.js` führt durch die Verzierungen der vier Vorlagen.
 - `src/piping.js` erkennt gehaltene Formen. `src/ridge.js` berechnet die Auflage am Dachfirst und auf Glasurstrichen.
-- `src/treats.js` erzeugt die kurzen Platziergeräusche für die Dekorationen.
+- `src/treats.js` mischt die Platziergeräusche aus den Abschnitten in `src/media/audio/deko.wav` (Mono, PCM16, 24 kHz). `src/sound.js` variiert den Klang und dämpft schnelle Folgen.
 - `src/zimtwerk.js` lädt die 24 eingebetteten 3D-Modelle aus `src/media/zimtwerk/`.
 - `src/dough.js`, `src/royal.js` und `src/platter.js` erzeugen die Teigplatten, den Zuckerguss und das Brett.
 - `src/bakery.js` enthält Bausätze, Konstruktion, Materialien und Glasur.

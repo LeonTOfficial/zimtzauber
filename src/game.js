@@ -5,6 +5,9 @@ import {setupReset} from './reset.js';
 import {sound,setupSound} from './sound.js';
 import {refine,perimeter,nearestBorder} from './piping.js';
 import {openPhoto} from './photo.js';
+import {readLink} from './houseLink.js';
+const linkModel=id=>id===4?example():recipe(id);
+let sharedView;
 import {Builder} from './builder.js';
 import {example,blank} from './example.js';
 import {validateBlocks} from './freestyle.js';
@@ -206,12 +209,21 @@ function setRange(e){
  return v;
 }
 function showStart(){
+ if(sharedView){
+  sharedView=null;document.body.classList.remove('visiting');
+  window.history.replaceState(null,'',location.pathname+location.search);
+ }
  if(builder.drag||builder.bench.active||staging||stamping)return;
  if(mode!=='intro'){resume=state;persist()}
  builder.reset();clearGuide();state=example();mode='intro';tool='select';selected=-1;
  rebuild();home();ui();panel.scrollTop=0;
 }
 function intro(){
+ if(sharedView){
+  panel.innerHTML='<div class="entryMenu guest"><div class="menuLabel">'+ic('sparkle',16)+' Für dich gebacken</div><h2>Ein kleiner Zimtgruß</h2><p>Zieh am Haus, um es zu drehen.</p><button id="makeOwn" class="pill primary">'+ic('house',19)+'Eigenes Haus bauen</button></div>';
+  setClick('makeOwn',showStart);
+  return;
+ }
  if(!state.cfg.blocks)return guidedChooser();
  const pictures=(names)=>'<span class="menuArt">'+names.map(n=>'<img alt="" src="thumbs/'+n+'.png" draggable="false">').join('')+'</span>';
  panel.innerHTML='<div class="entryMenu"><div class="menuLabel">'+ic('sparkle',16)+' Deine Backstube</div>'+
@@ -220,7 +232,7 @@ function intro(){
   '<button id="chooseTemplates">'+pictures(['template0'])+'<span><b>Vorlagen</b><small>Bauen oder verzieren</small></span>'+ic('next',20)+'</button></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 3.0</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
+  '<span class="buildVersion">Zimtzauber · 3.0.1</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -520,7 +532,7 @@ function checkLimit(){if(state.parts.length>=360){notice('Auf deinem Haus ist Pl
 function duplicate(){
  if(!part()||!checkLimit())return;
  let prev=snap(),p={...part()};delete p.doorFit;if(studio.ds.faces[p.s]?.ridge)p.y=clamp(p.y+(p.y>.5?-.14:.14),0,1);else p.x+=p.x>0?-.19:.19;
- sound(p.type);state.parts.push(p);studio.update(p,state.parts.length-1);choosePlaced(state.parts.length-1);record(prev);render()
+ playDecoration(p);state.parts.push(p);studio.update(p,state.parts.length-1);choosePlaced(state.parts.length-1);record(prev);render()
 }
 function supports(a,type){
  if(!a)return false;
@@ -529,10 +541,14 @@ function supports(a,type){
  return (roof||a.s==='roofR'||a.s==='roofL')&&studio.ds.faces[a.s].z.y>.24;
 }
 function placeable(a){return {...a,type:kind,color:tone,rot:angle,size:num(items[kind][1]*amount/100)}}
+function playDecoration(p){
+ const x=placeAnchor(studio.ds,p.s,p.x,p.y).project(studio.camera).x;
+ sound(p.type,x);
+}
 function stamp(a){
  if(!supports(a,kind)){if(kind==='chimney')notice('Wähle die Oberseite eines Dachs.');return}
  if(!checkLimit())return;
- sound(kind);let prev=snap(),p=placeable(a);state.parts.push(p);selected=-1;
+ let prev=snap(),p=placeable(a);playDecoration(p);state.parts.push(p);selected=-1;
  if(kind==='lentil'&&rainbow){
   rainbowIndex=(rainbowTones.indexOf(tone)+1)%rainbowTones.length;
   tone=rainbowTones[rainbowIndex];
@@ -609,7 +625,7 @@ function begin(e){
     if(edgeStyle==='auto'){p.pts=perimeter(studio.ds,p.s);drag.type='border'}
     else{drag.trace=true;p.pts=[nearestBorder(studio.ds,hit)]}
    }
-   sound(brush==='sprinkles'?'sprinkles':'cream');state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
+   sound(brush==='sprinkles'?'sprinkles':'cream',2*x/stage.clientWidth-1);state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
   }else if(id>=0&&!state.parts[id].pts&&!e.altKey&&mode!=='build'){
    drag.type='piece';drag.before=snap();
   }
@@ -666,7 +682,7 @@ function move(e){
    if(d>.004&&(!g.sample||Math.hypot(x-g.sample.x,y-g.sample.y)>2.6)){
     g.sample={x,y};
     g.snapped=null;
-    sound('cream');p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
+    sound(p.type==='sprinkles'?'sprinkles':'cream',2*x/stage.clientWidth-1);p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
     if(p.type==='pipe'&&!g.trace){
      clearTimeout(g.hold);
      g.hold=setTimeout(()=>{
@@ -718,7 +734,7 @@ function end(e){
  const free=document.body.classList.contains('focus');
  if(g.type==='glue'){fillGlueEnd(g,e);guidePos=null;record(g.before);drawGuide()}
  else if(g.type==='pipe'||g.type==='border'){clearTimeout(g.hold);record(g.before)}
- else if(g.type==='piece'){if(g.moved)sound(state.parts[g.id].type);record(g.before);choosePlaced(g.id)}
+ else if(g.type==='piece'){if(g.moved)playDecoration(state.parts[g.id]);record(g.before);choosePlaced(g.id)}
  else if(!g.moved&&g.button===0&&!free){
   if(making()){
    if(coverage()>=1)placePiece();
@@ -862,7 +878,7 @@ function save(){
 function photo(){
  if(builder.drag||staging||stamping)return;
  builder.gluer.stopAnimation();
- openPhoto(studio,state.cfg.night,modal,paint,download,notice);
+ openPhoto(studio,state.cfg.night,modal,paint,download,notice,state,linkModel);
 }
 function setupFiles(){
  setClick('title',()=>rename());setClick('save',save);setClick('photo',photo);
@@ -875,7 +891,7 @@ function setupFiles(){
   }catch{modal('Datei nicht erkannt','<p>Wähle die von Zimtzauber gespeicherte Projektdatei mit der Endung .zimt.json aus.</p>')}
  };
  setClick('help',()=>{
-  let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Bei zwei passenden Giebeln kannst du eine lose Dachplatte mit „An Giebel anpassen“ ausrichten.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst absetzen und weiterziehen. „Ab jetzt Auto“ klebt diese und weitere Platten. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Danach kannst du auch die Dekoration der Vorlage nachbauen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Türen rasten in Türbögen ein. Setze einen Kamin auf die Dachfläche oder Schokolinsen auf Zierguss.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. „Teilen“ ergänzt das Hauslogo und die Webadresse. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
+  let details=[['house','Frei bauen','Ziehe mit einem gewählten Bauteil über das Brett oder tippe, um es zu setzen. Eine Platte kannst du verschieben und an den roten Griffen verlängern. Bei einem Giebel kannst du zwei Dachplatten oder die fehlenden Wände samt Dach hinzufügen.'],['roof','Dach und Bauteile','Schließe einen Umriss aus gleich hohen Wänden und wähle „Dach anpassen“. Erst „Dach aufsetzen“ übernimmt die Vorschau. Bei zwei passenden Giebeln kannst du eine lose Dachplatte mit „An Giebel anpassen“ ausrichten.'],['knife','Zuschneiden','Ziehe die grünen Griffe auf dem Keks. Die schraffierten Stücke fallen weg. Ziehe das Messer über die Linien oder wähle „Schneiden lassen“.'],['icing','Selbst kleben','Tippe unter „Bauen“ auf den Spritzbeutel und fahre die grüne Linie nach. Du kannst absetzen und weiterziehen. „Ab jetzt Auto“ klebt diese und weitere Platten. Mit „Lösen“ kannst du die Platte wieder bewegen. „Zierguss“ ist zum Verzieren.'],['icing','Mit Anleitung','Wähle einen Bausatz und „Selber bauen“. Ziehe weißen Zuckerguss über jede markierte Kante. Sobald alle Linien bedeckt sind, setzt du das Bauteil ein. Danach kannst du auch die Dekoration der Vorlage nachbauen.'],['spin','Ansicht','Ziehe zum Drehen. Zoome mit zwei Fingern oder dem Mausrad. Die Hand verschiebt den Ausschnitt. Die Würfeltaste stellt die Ansicht zurück.'],['candy','Dekorieren','Wähle ein Motiv und tippe auf eine Fläche. Ziehe Süßigkeiten zum Verschieben. Türen rasten in Türbögen ein. Setze einen Kamin auf die Dachfläche oder Schokolinsen auf Zierguss.'],['erase','Entfernen','Klicke mit dem Radierer auf Süßigkeiten oder Glasurlinien. Unter „Bauen“ entfernst du ganze Platten.'],['camera','Behalten','Drehe und zoome direkt im Foto. Mit der Hand verschiebst du den Ausschnitt. Unter „Teilen“ kannst du den 3D-Hauslink mit einem Gruß oder das Foto mit dem Hauslogo weitergeben. Unter „Speichern“ kannst du eine Projektdatei für später herunterladen und wieder öffnen.']];
   const tour=builder.bs?'<button id="tourAgain" class="pill primary">Mitmach-Tutorial starten</button>':'';
   modal('So geht’s',tour+details.map(([i,t,l])=>'<div class="helpRow">'+ic(i,22)+'<div><strong>'+t+'</strong><br>'+l+'</div></div>').join('')+'<button id="ok" class="pill primary">Verstanden</button>');
   if(tour)setClick('tourAgain',()=>{popup.close();welcome(true)});
@@ -907,9 +923,23 @@ async function boot(){
  try{let stored=localStorage.getItem(key);if(stored)resume=validate(stored);}catch{}
  setupShelf();installInputs();setupFiles();
  setupReset(el('startMenu'),modal,notice,key,introKey,()=>!drag&&!builder.drag&&!builder.bench.finger&&!builder.bench.busy&&!staging&&!stamping&&!popup.open);
- rebuild();home();ui();paint();
+ if(location.hash.startsWith('#haus=')){
+  try{
+   const guest=await readLink(location.hash,linkModel,validate);
+   state=guest.state;sharedView=guest.view;
+   document.body.classList.add('visiting');
+  }catch{
+   notice('Dieser Hauslink ist unvollständig. Lass dir den Link noch einmal schicken.',6500);
+  }
+ }
+ rebuild();home();
+ if(sharedView)[studio.yaw,studio.elev]=sharedView;
+ ui();paint();
  new ResizeObserver(()=>render()).observe(stage);
  matchMedia('(max-width:760px)').addEventListener('change',ui);
+ window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#haus=')||sharedView)location.reload();
+ });
  el('loader').hidden=true;started=true;window.ready=true;
  canvas.addEventListener('webglcontextrestored',()=>location.reload());
 }

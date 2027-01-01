@@ -43,7 +43,7 @@ Beim ersten freien Bau zeigt dir das Spiel den nächsten Handgriff. Nach dem let
 
 Tippe auf den **Mond**, um das Abendlicht einzuschalten. Über die **Musiknote** kannst du den Kamin knistern lassen und die Lautstärke für Musik und Spielgeräusche getrennt einstellen.
 
-Unter **Foto** kannst du das Haus noch einmal drehen, ohne deine Bauansicht zu verändern. Wähle das Originalformat, ein Quadrat oder ein Hochformat und speichere dein Bild als PNG. Über **Teilen** erhält dein Bild das Zimtzauber-Häuschen und die Webadresse.
+Unter **Foto** kannst du das Haus noch einmal drehen, ohne deine Bauansicht zu verändern. Wähle das Originalformat, ein Quadrat oder ein Hochformat und speichere dein Bild als PNG. Unter **Teilen** kannst du einen persönlichen Gruß mit einem Link zu deinem drehbaren 3D-Haus verschicken. **Foto teilen** gibt die aktuelle Aufnahme mit dem Zimtzauber-Häuschen weiter.
 
 ## Gut zu wissen
 
