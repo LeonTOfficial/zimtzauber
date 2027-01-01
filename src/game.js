@@ -49,7 +49,10 @@ const active=(b,on)=>{b.classList.toggle('active',on);b.setAttribute('aria-press
 function notice(t,d=2100){let a=el('toast');a.textContent=t;a.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>a.hidden=true,d)}
 function hud(){
  const n=state.cfg.blocks?.length||0;
- el('partList').hidden=mode!=='build'||!n;
+ const list=el('partList');
+ list.hidden=mode!=='build'||!n;
+ list.title='Bauteilliste · '+n+(n===1?' Bauteil':' Bauteile');
+ list.setAttribute('aria-label',list.title);
  el('partCount').textContent=n;
  el('undo').disabled=!history.length;el('redo').disabled=!future.length;
  el('title').firstElementChild.textContent=state.name;
@@ -236,7 +239,7 @@ function intro(){
   '<div id="villageSoon"><span class="villageArt" aria-hidden="true">'+[1,2,0].map(i=>'<img alt="" draggable="false" src="thumbs/template'+i+'.png">').join('')+'</span><b>Zimtdorf</b><small>Kommt bald</small></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 3.1.1</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
+  '<span class="buildVersion">Zimtzauber · 3.1.2</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){

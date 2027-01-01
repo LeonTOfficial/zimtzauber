@@ -108,8 +108,31 @@ export function icingStroke(x,y){
   }
  };
 }
+export const wallLabel='Zieh vom grünen Punkt zum Ring.';
+// Space the sugar pearls evenly on both sides of the arrow, at any zoom.
+export function wallTrail([x,y],[tx,ty],drag){
+ const wrap=content=>'<g id="wallGuide" aria-hidden="true" fill="#fff9e9" stroke-linecap="round" stroke-linejoin="round">'+content+'</g>';
+ const goal='<g transform="translate('+tx+' '+ty+')">'+
+  '<circle id="wallGoal" r="8" fill="'+(drag?.atGoal?'#078256':'none')+'" stroke="#fff9e9" stroke-width="3.2"/>'+
+  (drag?.atGoal?'<path d="M-3.5 0l2.2 2.4L3.5 -2.5" fill="none" stroke="white" stroke-width="2"/>':'')+'</g>';
+ if(drag)return wrap(goal);
+ const dx=tx-x,dy=ty-y,length=Math.hypot(dx,dy),half=length/2;
+ const beads=Math.max(1,Math.round((half-25)/9)+1);
+ const trail=Array.from({length:beads},(_,i)=>{
+  const d=beads===1?half*.55:16+i*(half-26)/(beads-1);
+  return '<circle cx="'+d+'" r="1.85"/><circle cx="'+(length-d)+'" r="1.85"/>';
+ }).join('');
+ const start='<g transform="translate('+x+' '+y+')">'+
+  '<defs><radialGradient id="sugarMint" cx=".32" cy=".2" r=".8"><stop stop-color="#30bf7e"/><stop offset="1" stop-color="#006341"/></radialGradient></defs>'+
+  '<circle class="wallHalo" r="15" fill="#58edab" opacity=".32"/>'+
+  '<circle id="wallStart" r="9" stroke="#fff9e9" stroke-width="3" fill="url(#sugarMint)"/>'+
+  '<ellipse cx="-2.6" cy="-3.6" rx="2.5" ry="1.4" fill="#fff" opacity=".45"/>';
+ const arrow='<path d="M-3.5 -5L2 0L-3.5 5" transform="translate('+half+' 0)" fill="none" stroke="#fff9e9" stroke-width="3.4"/>';
+ return wrap(start+'<g transform="rotate('+(Math.atan2(dy,dx)*180/Math.PI)+')">'+trail+arrow+'</g></g>'+goal);
+}
 function clear(){
  get('coach')?.remove();
+ get('wallGuide')?.remove();
  document.querySelectorAll('.guidedTarget').forEach(el=>el.classList.remove('guidedTarget'));
 }
 export function coach(builder,mode,parts){
@@ -135,6 +158,8 @@ export function coach(builder,mode,parts){
   [n,tip]=[4,'Schiebe die Wand auf den Boden.'];
  }else if(b){
   [n,tip,target]=[2,'Tippe auf „Weiterbauen“.','#addMore'];
+ }else if(builder.armed==='wall'){
+  [n,tip]=[3,wallLabel];
  }else if(builder.armed&&builder.armed!=='floor'){
   [n,tip]=[3,'Zieh eine Linie auf dem Boden.'];
  }else [n,tip,target]=[3,'Wähle die Wand.','[data-build=wall]'];
@@ -142,11 +167,14 @@ export function coach(builder,mode,parts){
  card.innerHTML='<b>'+n+' / 7</b><div><strong>'+tip+'</strong></div><button id="tutorialDone" aria-label="'+(mode==='ice'?'Tutorial abschließen':'Tutorial schließen')+'">'+(mode==='ice'?'Fertig':'×')+'</button>';
  if(mode==='ice'){
   card.querySelector('div').insertAdjacentHTML('beforeend','<progress id="icingGoal" aria-label="Zierguss im Tutorial" max="1" value="'+iced+'"></progress>');
+ }else if(n===3&&builder.armed==='wall'){
+  card.querySelector('strong').id='wallTip';
+  builder.api.render();
  }else if((n===3&&!target)||(n===4&&builder.gluer.active)){
   card.querySelector('div').insertAdjacentHTML('beforeend','<span aria-hidden="true" class="gesture"></span>');
  }
  get('stage').append(card);get('tutorialDone').onclick=()=>{
-  if(mode==='ice')complete();else tutorial(false);
+  if(mode==='ice')complete();else{tutorial(false);builder.api.render()}
  };
  if(target){
   const node=document.querySelector(target);

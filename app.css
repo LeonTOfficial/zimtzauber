@@ -39,7 +39,7 @@ main{position:relative;height:calc(100% - var(--head));isolation:isolate}
 .float,dialog{background:var(--paper);box-shadow:0 6px 26px #39150524,0 1px 5px #3616060d}
 .top-tools{gap:10px;position:absolute;top:var(--gap);left:var(--pad)}
 .top-tools .pill{gap:9px;border-radius:22px;padding:0 18px;font-size:14px}
-.top-tools svg{width:18px}
+.top-tools svg{width:20px;height:20px}
 .circle{width:43px;height:43px;border-radius:50%}
 #help,#expand{position:absolute;bottom:calc(var(--foot) + 4px);left:var(--pad)}
 #help svg{stroke-width:2.55;width:23px;height:23px}
@@ -197,11 +197,11 @@ dialog .pill:not(.primary){background:var(--tile)}
  #content{padding:0 14px 14px}
  nav{padding:7px 12px}
  nav button{height:35px;font-size:14px}
- .top-tools{top:10px;left:10px;gap:6px}
- .top-tools .pill,.circle{font-size:12px;height:34px;padding:0 11px;gap:6px}
- .circle{width:34px}
- .top-tools svg,.circle svg{width:16px}
- #help{left:auto;top:10px;right:52px}
+ .top-tools{top:10px;left:10px;gap:8px}
+ .top-tools .pill{font-size:12px;height:36px;padding:0 11px;gap:6px}
+ .circle{width:36px;height:36px;padding:0}
+ .top-tools svg,.circle svg{width:18px;height:18px}
+ #help{left:auto;top:10px;right:54px}
  #expand{top:10px;right:10px}
  .dock{padding:4px;border-radius:17px}
  .dock button{height:34px;width:36px;border-radius:13px}
@@ -233,14 +233,14 @@ dialog .pill:not(.primary){background:var(--tile)}
  .focus #stage{position:absolute}
  .switches{gap:6px 24px}
 }
-@media(max-width:760px) and (max-height:540px){
+@media(max-width:760px) and (max-height:540px) and (orientation:landscape){
  :root{--head:48px;--shelf:42dvh}
  .brand img{height:32px}
- .dock{left:auto;right:8px;transform:none;flex-direction:column}
- .dock .divider,#zoom,#help{display:none}
- .dock button{height:29px}
- #expand{top:8px}
- .top-tools{flex-direction:column;align-items:start}
+ .dock{left:auto;right:8px;bottom:8px;transform:none;display:grid;grid-template-columns:repeat(3,34px);gap:2px}
+ .dock .divider,#zoom{display:none}
+ .dock button{width:34px;height:32px}
+ #help,#expand{top:8px}
+ .top-tools{display:grid;grid-template-columns:repeat(2,36px);align-items:start}
 }
 .scrollHint{display:none}
 .mode svg{filter:drop-shadow(0 2px 3px #64341a33)}
@@ -317,7 +317,7 @@ dialog .pill:not(.primary){background:var(--tile)}
 .primary{box-shadow:0 2px 6px #143f3324,inset 0 -2px 0 #09261d24}
 .brand{color:#2c231c;letter-spacing:-1.1px}
 .pill{border-radius:13px}
-#templates,.top-tools #directFree{border-radius:15px}
+.top-tools #directFree{border-radius:24px}
 .intro #directFree,.isFree #directFree,.focus #directFree{display:none}
 .intro #content{padding:clamp(17px,3.2vh,38px) clamp(19px,1.63vw,34px)}
 .welcome h2{font-size:clamp(30px,2.4vw,41px);letter-spacing:-1.36px}
@@ -376,7 +376,6 @@ dialog .pill:not(.primary){background:var(--tile)}
 }
 @media(max-width:1030px){
  :root{--side:303px}
- .top-tools{gap:5px}
  .top-tools .pill{padding:0 12px;font-size:13px}
  .piecePicker .piece{font-size:12px}
  .selectedHead h2{font-size:21px}
@@ -416,9 +415,8 @@ dialog .pill:not(.primary){background:var(--tile)}
  .sandbox .groupTitle{font-size:13px;margin-bottom:5px}
 }
 @media(max-width:380px){
- #emptyStart svg,#editSample svg,.top-tools #directFree svg{display:none}
+ #emptyStart svg,#editSample svg{display:none}
  #emptyStart,#editSample{font-size:12px}
- .top-tools{gap:5px}
  .top-tools .pill{font-size:11px}
 }
 .buildGlue{width:max-content;color:#805e49;margin-top:3px;gap:12px;font-size:14px}
@@ -489,12 +487,34 @@ dialog .pill:not(.primary){background:var(--tile)}
 #stage{overflow:hidden}
 @media(min-width:761px){#grid:has(>[data-kind^=zw]:nth-child(6):last-child){grid-template-rows:repeat(2,minmax(0,1fr));max-height:calc(var(--side)*.99)}}
 
-/* Contextual tools for a built house */
-#partList{border-radius:22px;gap:6px;padding:0 14px;color:var(--red);font-variant-numeric:tabular-nums}
-@media(min-width:1040px){
- #partCount{display:grid;place-items:center;min-width:23px;height:23px;padding-inline:5px;border-radius:20px;background:#e1eee3;font-size:12px}
+/* Compact tools above the board */
+.top-tools .circle{position:relative;padding:0;gap:0}
+.top-tools .circle,#help,#expand{
+ background:linear-gradient(165deg,#fffef9,#fff5e5);color:#4d3021;
+ box-shadow:inset 0 1px 0 #fffffff0,inset 0 -2px 1px #ae6b3326,0 2px 5px #39150520,0 5px 16px #3818071a;
 }
-@media(max-width:1039px){.listText{display:none}}
+.top-tools .circle::before{content:"";position:absolute;inset:-3px;border-radius:50%}
+#templates,#partList{color:var(--red)}
+#templates svg{fill:#dfefe5}
+#weather{color:#394465}
+#weather svg{fill:#e2e8fa}
+.night #weather{color:#a9600e}
+.night #weather svg{fill:#ffdf89}
+#partCount{
+ position:absolute;right:-4px;top:-4px;display:grid;place-items:center;
+ min-width:19px;height:19px;padding:0 3px;border-radius:12px;border:2px solid #fff9ee;
+ background:#155543;color:white;box-shadow:0 1px 4px #39150533;
+ font:800 11px/1 Nunito,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+}
+@media(hover:hover) and (pointer:fine){
+ .top-tools .circle:hover:not(:disabled),#help:hover,#expand:hover{background:#fff;box-shadow:0 3px 14px #34190450,inset 0 -2px 1px #ae6b3326}
+}
+@media(max-width:760px){
+ .top-tools #directFree{width:36px;padding:0}
+ #directFree span{display:none}
+ #partCount{top:-4px;right:-5px;min-width:17px;height:17px;font-size:10px;padding:0 2.5px;border-width:1.5px}
+ #help svg{width:20px;height:20px}
+}
 body:has(.roofForm) #partList{display:none}
 .partRows{display:grid;max-height:62dvh;overflow-y:auto;scrollbar-width:thin;gap:4px;padding:4px;overscroll-behavior:contain}
 .partRow{padding:7px 10px;text-align:left;gap:13px;border-radius:16px}
@@ -525,7 +545,6 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 .photoActions .pill{flex:1;margin:0;padding:0 10px}
 #photoError{font-size:14px;margin:0;color:#9e3325}
 @media(max-width:760px){
- #partList{height:34px;padding:0 9px;gap:4px}
  .roofForm{gap:9px}
  .planSwitch{font-size:12px;gap:6px;white-space:nowrap}
  .planSwitch button{height:31px;width:31px}
@@ -717,6 +736,11 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 #icingGoal::-webkit-progress-value{background:#17604b;border-radius:8px}
 #icingGoal::-moz-progress-bar{background:#17604b;border-radius:8px}
 #coach:has(#icingGoal)>div{width:clamp(170px,42vw,280px);max-width:100%;min-width:0}
+#wallGuide{filter:drop-shadow(0 1px .65px #421603a6) drop-shadow(0 2px 2px #57281038)}
+@media(prefers-reduced-motion:no-preference){
+ #wallGuide .wallHalo{animation:wallPulse 1.65s ease-out infinite;transform-origin:center;transform-box:fill-box}
+}
+@keyframes wallPulse{0%{transform:scale(.75);opacity:.65}85%,100%{transform:scale(1.38);opacity:0}}
 #coach .gesture{position:relative;display:block;width:60px;height:12px;margin:6px 0 2px;background:linear-gradient(90deg,#17604b 50%,transparent 50%) 0 50%/8px 2px repeat-x}
 #coach .gesture::after{content:'';position:absolute;left:0;top:0;width:12px;height:12px;border-radius:50%;background:#fffaf0;border:3px solid #17604b;box-shadow:0 0 0 3px #17604b25}
 @media(prefers-reduced-motion:no-preference){#coach .gesture::after{animation:traceHint 1.65s ease-in-out infinite}}
@@ -771,9 +795,17 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
  @keyframes finishStep{0%,100%{opacity:0;transform:translate(-50%,-40%) scale(.87)}18%,82%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 }
 @media(max-width:760px){
- #coach{padding:4px 5px 4px 8px;gap:8px}
+ #coach{top:54px;padding:4px 5px 4px 8px;gap:8px}
  #coach b{font-size:13px;padding:7px 9px}
  #coach strong,#coach #tutorialDone{font-size:16px}
+}
+@media(max-width:380px){
+ #coach:has(#wallTip){gap:5px}
+ #coach #wallTip{font-size:14px}
+}
+@media(max-width:760px) and (max-height:540px) and (orientation:landscape){
+ #coach{top:6px;max-width:calc(100% - 202px);padding:2px 4px 2px 6px;gap:6px}
+ #coach strong{font-size:14px}
 }
 .shareHint{font-size:12px;color:#795642;text-align:center;margin-top:-5px}
 .patternTargets{position:absolute;inset:0;pointer-events:none;touch-action:none;overflow:hidden}
@@ -816,10 +848,9 @@ dialog:has(#photoFrame){width:min(528px,94vw);padding:24px}
 @keyframes soften{0%,100%{opacity:0}47%{opacity:1}}
 #bulbs i:before{content:'';position:absolute;inset:0;background:radial-gradient(circle,#fffad2f5 0%,#ffed94dc 18%,#ffbe3d80 25%,#ff9b243b 36%,#ff940e14 54%,transparent 72%);animation:warm var(--period) ease-in-out var(--phase) infinite}
 #bulbs.still i:before,#bulbs.still i:after{animation-play-state:paused}
-#lightMode[aria-pressed=true]{color:#684414}#lightMode[aria-pressed=true] svg{color:#c27d1d;fill:#ffe6a1}
+#lightMode[aria-pressed=true]{color:#a35b09;background:linear-gradient(145deg,#fffdf0,#ffedc5)}
+#lightMode[aria-pressed=true] svg{fill:#ffc957;filter:drop-shadow(0 0 3px #ffd984)}
 #lightMode[aria-pressed=false]{color:#776557}
-#weather,#lightMode{padding:0}
-#lightMode[aria-pressed=false] svg{opacity:.68}
 
 /* Die Vorschau aufs Zimtdorf ist ein Hinweis ohne Aktion. */
 #villageSoon{display:flex;align-items:center;gap:10px;margin:12px auto 0;padding:5px 12px 5px 4px;border:1px solid #e8d9bf;border-radius:17px;background:#fcf5e8;color:#4f3524;cursor:default}

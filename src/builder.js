@@ -1,4 +1,4 @@
-import {groupControls,coach,small} from './mobile.js';
+import {groupControls,coach,small,wallLabel,wallTrail} from './mobile.js';
 import {sound} from './sound.js';
 import {GlueTool} from './glueTool.js';
 import {glueNew,locked,release} from './contacts.js';
@@ -104,12 +104,45 @@ export class Builder {
  endAt(x,y){
   return this.handles(this.current).findIndex(([a,b])=>Math.hypot(x-a,y-b)<18);
  }
+ // Pick a visible edge on the top face, even after cutting or rotating the floor.
+ wallPath(){
+  const floor=this.bs.at(-1);
+  if(this.armed!=='wall'||floor?.t!=='floor')return;
+  const {origin,x,y}=frame(floor),w=floor.w/2,h=floor.h;
+  const pad=Math.min(.24,w*.32,h*.24);
+  const corners=[[-w+pad,h-pad],[w-pad,h-pad],[-w+pad,pad],[w-pad,pad]]
+   .map(([u,v])=>origin.clone().addScaledVector(x,u).addScaledVector(y,v));
+  const view=corners.map(p=>this.project(p));
+  const stage=this.stage.getBoundingClientRect();
+  const controls=[get('coach'),$('.dock'),$('.top-tools')].map(node=>node.getBoundingClientRect());
+  const visible=i=>{
+   const [px,py]=view[i],sx=px+stage.left,sy=py+stage.top;
+   if(!this.valid(corners[i])||px<16||px>stage.width-16||py<16||py>stage.height-16)return false;
+   return controls.every(rect=>sx<rect.left-18||sx>rect.right+18||sy<rect.top-18||sy>rect.bottom+18);
+  };
+  for(const [a,b] of [[0,1],[2,3],[2,0],[3,1]]){
+   if(!visible(a)||!visible(b)||corners[a].distanceTo(corners[b])<.35)continue;
+   if(Math.hypot(view[a][0]-view[b][0],view[a][1]-view[b][1])<52)continue;
+   return [corners[a],corners[b]];
+  }
+ }
+ nearHint(point,x,y){
+  const [px,py]=this.project(point);
+  return Math.hypot(x-px,y-py)<=22;
+ }
  draw(){
   this.gluer.btn.hidden=true;
   if(!this.editing){this.layer.innerHTML='';return}
   let b=this.drag?.b||this.current,s='';
   const line=(a,c,color,width,extra='')=>'<path d="M'+a.join(' ')+'L'+c.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" '+extra+'/>';
-  if(this.armed&&this.snap&&!b){
+  const tip=get('wallTip');
+  const guide=tip&&(this.drag?this.drag.guide:this.wallPath());
+  if(tip&&!this.drag){
+   const label=guide?wallLabel:'Zieh eine Linie auf dem Boden.';
+   if(tip.textContent!==label)tip.textContent=label;
+  }
+  if(guide)s+=wallTrail(this.project(guide[0]),this.project(guide[1]),this.drag);
+  if(this.armed&&this.snap&&!b&&!guide){
    let grid=[];
    for(let x=-3;x<=3;x+=.5)for(let z=-3;z<=3;z+=.5)if(Math.hypot(x,z)<3.15){
     let pt=this.project(new T.Vector3(x,.02,z));grid.push('<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="1.5"/>')
@@ -117,7 +150,7 @@ export class Builder {
    s+='<g fill="#72432c" opacity=".32">'+grid.join('')+'</g>';
   }
   if(this.gluer.active){this.layer.innerHTML=this.gluer.draw(b);return}
-  if(b&&this.api.tool()==='select'&&!locked(b,this.bs)){
+  if(b&&!guide&&this.api.tool()==='select'&&!locked(b,this.bs)){
    const [a,c]=this.handles(b);
    if((this.drag||!this.gluer.targets.length||this.glue==='off')&&!(this.drag?.type==='create'&&b.glued&&!flat(b)))s+=line(a,c,'#6e371fa6',5)+line(a,c,'#fff9ec',3)+line(a,c,'#b7352c',2,'stroke-dasharray="4 5"');
    for(let [x,y] of [a,c])s+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="#fffdf3" stroke="#ab3026" stroke-width="2.5"/><circle cx="'+x+'" cy="'+y+'" r="2" fill="#ab3026"/>';
@@ -143,7 +176,9 @@ export class Builder {
    if(under)this.remove(under);return true;
   }
   if(this.armed){
-   let p=this.armed==='roof'&&under?this.point(x,y,under.y+under.h):this.point(x,y);
+   const path=get('wallTip')&&this.wallPath();
+   const guide=path&&this.nearHint(path[0],x,y)?path:null;
+   let p=guide?guide[0]:this.armed==='roof'&&under?this.point(x,y,under.y+under.h):this.point(x,y);
    if(this.snap&&this.armed==='roof'&&under&&peak(under)&&matching(under,this.bs).found){
     const f=frame(under,hit.s[0]==='b');
     const side=hit.x<0?-1:1;
@@ -152,16 +187,19 @@ export class Builder {
    }
    if(!this.valid(p))return false;
    if(this.limit())return true;
-   const q=snapPoint(p,this.bs,-1,this.snap),b=createBlock(this.armed,nextID(this.bs));
+   const q=guide?p:snapPoint(p,this.bs,-1,this.snap),b=createBlock(this.armed,nextID(this.bs));
    b.x=q.x;b.z=q.z;b.flavor=this.flavor;b.glued=b.t!=='floor'&&this.pipe;
    if(b.t!=='roof')b.y=onFloor(q,this.bs);
    else{
     let highest=Math.max(0,...this.bs.filter(o=>!flat(o)).map(o=>o.y+o.h));
     if(highest)b.y=highest;
    }
-   normalize(b);this.bs.push(b);
+   // Start with a short preview so a drag grows from the dot.
+   if(guide)segment(b,q,q.clone().lerp(guide[1],.01),false);
+   else normalize(b);
+   this.bs.push(b);
    if(this.pipe&&b.t!=='floor')glueNew([b],this.bs,true,this.glueWidth);
-   this.drag={prev,b,x,y,q,type:'create',dirty:false};
+   this.drag={prev,b,x,y,q,type:'create',dirty:false,guide,height:guide?q.y:0};
    this.studio.changeTile(this.api.state(),b);this.gluePreview(b,x,y);this.api.render();return true;
   }
   const joint=this.gluer.hit(x,y);
@@ -234,7 +272,8 @@ export class Builder {
    normalize(b);
   }else{
    if(g.type==='resize')p.add(ends(g.orig)[g.edge]).sub(g.q);
-   p=snapPoint(p,bs,b.id,this.snap);
+   g.atGoal=g.guide&&this.nearHint(g.guide[1],x,y);
+   p=g.atGoal?g.guide[1]:snapPoint(p,bs,b.id,this.snap);
    if(p.snapped&&!g.snapped&&!flat(b))sound('snap');
    g.snapped=p.snapped;
    if(g.type==='resize'){
@@ -242,7 +281,7 @@ export class Builder {
     if(g.edge===1)segment(b,original[0],p,this.snap);else segment(b,p,original[1],this.snap);
    }else if(b.t==='floor'){
     b.x=(g.q.x+p.x)/2;b.z=(g.q.z+p.z)/2;b.w=Math.abs(p.x-g.q.x);b.h=Math.abs(p.z-g.q.z);normalize(b);
-   }else segment(b,g.q,p,this.snap);
+   }else segment(b,g.q,p,this.snap&&!g.atGoal);
   }
   if(g.type==='create'){
    if(!flat(b))b.y=Math.max(onFloor(g.q,bs),onFloor(b,bs));
@@ -261,6 +300,8 @@ export class Builder {
   if(cancel){get('bag').hidden=true;this.drag=null;this.api.restore(g.prev);return}
   if(Math.hypot(x-g.x,y-g.y)>5)this.move(x,y);
   this.drag=null;
+  // A tap on the dot places the suggested wall in one step.
+  if(g.guide&&!g.dirty)segment(g.b,g.q,g.guide[1],false);
   if(g.type==='resize'&&g.dirty){
    if(this.cutPreview(g.b,g.prev,'w'))return;
    this.unglue(g.b);this.studio.changeTile(this.api.state(),g.b)

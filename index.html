@@ -7,7 +7,7 @@
 <meta name="description" content="Baue dein eigenes Lebkuchenhaus in 3D und dekoriere es mit Bonbons, Keksen und handgemalter Glasur.">
 <title>Zimtzauber · Deine 3D-Lebkuchenbackstube</title>
 <link rel="icon" href="logo.svg">
-<link rel="stylesheet" href="app.css?v=17">
+<link rel="stylesheet" href="app.css?v=18">
 </head>
 <body>
 <header>
@@ -30,12 +30,12 @@
  <div id="kitchen"></div>
  <div id="stage">
   <canvas id="world" aria-label="Lebkuchenhaus in 3D. Ziehen zum Drehen, klicken zum Verzieren." tabindex="0"></canvas>
-  <div class="top-tools">
-   <button id="directFree" class="pill float"><i data-icon="plus"></i>Frei bauen</button>
-   <button id="templates" class="pill float"><i data-icon="templates"></i>Vorlagen</button>
+  <div class="top-tools" role="group" aria-label="Haus und Beleuchtung">
+   <button id="directFree" class="pill float" title="Frei bauen" aria-label="Frei bauen"><i data-icon="plus"></i><span>Frei bauen</span></button>
+   <button id="templates" class="circle float" title="Vorlagen" aria-label="Vorlagen" aria-haspopup="dialog" data-icon="templates"></button>
    <button id="weather" class="circle float" title="Abendlicht einschalten" aria-label="Abendlicht einschalten" data-icon="moon"></button>
    <button id="lightMode" class="circle float" aria-label="Lichterkette" aria-pressed="false" data-icon="sparkle"></button>
-   <button id="partList" class="pill float" title="Bauteilliste" aria-label="Bauteilliste" hidden><i data-icon="list"></i><span class="listText">Bauteile</span><span id="partCount"></span></button>
+   <button id="partList" class="circle float" title="Bauteilliste" aria-label="Bauteilliste" aria-haspopup="dialog" hidden><i data-icon="layers"></i><span id="partCount" aria-hidden="true"></span></button>
   </div>
   <button id="help" class="circle float" title="So geht’s" aria-label="Hilfe" data-icon="help"></button>
   <div class="dock float">
@@ -67,5 +67,5 @@
 <dialog id="dialog" aria-labelledby="modalHeading"><button id="close" aria-label="Schließen" data-icon="x"></button><div id="modal"></div></dialog>
 <input id="file" type="file" hidden accept=".json,application/json">
 <noscript>Bitte aktiviere JavaScript, um dein Lebkuchenhaus zu bauen.</noscript>
-<script src="bundle.js?v=17"></script>
+<script src="bundle.js?v=18"></script>
 </body></html>
