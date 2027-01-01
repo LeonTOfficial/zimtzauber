@@ -12,7 +12,7 @@ Unter **Vorlagen** wählst du eines von vier Häusern. Ein grünes Häkchen zeig
 
 Ziehe den Griff über **Bauen**, **Deko** und **Zierguss** hoch oder runter. Antippen klappt die Leiste ein oder wieder aus. Das Reglersymbol öffnet den Klebeguss. Auf dem Handy änderst du die Größe direkt am Keks. Am Laptop gibt es zusätzlich Maßregler.
 
-Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Tippe im letzten Schritt auf **Fertig**. Nach dem Konfetti beginnt dein eigenes Haus auf einem leeren Brett. Mit **Rückgängig** holst du die Übung zurück. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Beim erneuten Durchspielen bleibt dein Haus erhalten. Unter **Deko** ist die Schokolinse mit **Bunt** vorausgewählt. Ein Farbtupfer schaltet zurück zur festen Farbe.
+Das Mitmach-Tutorial startet pro Browser nur beim ersten freien Bau. Male im letzten Schritt mit Zierguss, bis der Balken voll ist. Du kannst mehrmals absetzen. Beim Loslassen endet das Tutorial automatisch. Mit **Fertig** kannst du den Schritt auch früher abschließen. Nach dem Konfetti beginnt dein eigenes Haus auf einem leeren Brett. Mit **Rückgängig** holst du die Übung zurück. Über **? → Mitmach-Tutorial starten** kannst du es am aktuellen Baufortschritt wieder aufnehmen. Beim erneuten Durchspielen bleibt dein Haus erhalten. Unter **Deko** ist die Schokolinse mit **Bunt** vorausgewählt. Ein Farbtupfer schaltet zurück zur festen Farbe.
 
 ## Zurücksetzen
 

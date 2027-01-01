@@ -1,6 +1,6 @@
 import {candlelight} from './lights.js';
 import {pattern,patternGuide} from './pattern.js';
-import {setupShelf,tutorial,coach} from './mobile.js';
+import {setupShelf,tutorial,coach,icingStroke} from './mobile.js';
 import {crossing} from './edges.js';
 import {setupReset} from './reset.js';
 import {sound,setupSound} from './sound.js';
@@ -153,19 +153,21 @@ function finishLesson(fresh){
  sound('done');
  const banner=document.createElement('div');
  banner.className='lessonDone';banner.setAttribute('role','status');
- banner.innerHTML='<img src="logo.svg" alt=""><strong>Geschafft!</strong><span>'+(fresh?'Dein Brett ist bereit.':'Viel Spaß beim Weiterbauen!')+'</span>';
+ banner.innerHTML='<img src="logo.svg" alt=""><strong>Geschafft!</strong><span>'+(fresh?'Jetzt kannst du frei bauen.':'Du kannst jetzt weiterbauen.')+'</span>';
  stage.append(banner);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(!reduced){
   for(let i=0;i<32;i++){
-   const fleck=document.createElement('i'),a=i*2.4,r=66+i*4;
-   fleck.style.background=palette[i%6];banner.append(fleck);
+   const fleck=document.createElement('i'),side=i%2?1:-1;
+   const lift=65+(i*37)%85,spread=18+(i*31)%82;
+   fleck.style.background=palette[i%6];fleck.style.left=side<0?'0':'100%';
+   banner.append(fleck);
    fleck.animate([{transform:'translate(0,0)',opacity:0},{opacity:1,offset:.12},
-    {transform:'translate('+Math.sin(a)*r+'px,'+(Math.cos(a)*r-55)+'px) rotate(215deg)',offset:.6,opacity:1},
-    {transform:'translate('+Math.sin(a)*r+'px,'+(Math.cos(a)*r+55)+'px) rotate(345deg)',opacity:0}],{duration:1380,delay:i*12});
+    {transform:'translate('+side*spread+'px,-'+lift+'px) rotate(215deg)',offset:.55,opacity:1},
+    {transform:'translate('+side*spread*1.25+'px,65px) rotate(510deg)',opacity:0}],{duration:1380,delay:i*12,fill:'both'});
   }
  }
- setTimeout(()=>banner.remove(),1950);
+ setTimeout(()=>banner.remove(),2500);
 }
 function start(i,assemble){
  if(staging)return;
@@ -234,7 +236,7 @@ function intro(){
   '<div id="villageSoon"><span class="villageArt" aria-hidden="true">'+[1,2,0].map(i=>'<img alt="" draggable="false" src="thumbs/template'+i+'.png">').join('')+'</span><b>Zimtdorf</b><small>Kommt bald</small></div>'+
   (resume?'<button id="resume">'+ic('rotate',17)+'<span>Weiterspielen<small></small></span>'+ic('next',16)+'</button>':
   '<button id="editSample">'+ic('edit',16)+'Dieses Haus umbauen</button>')+
-  '<span class="buildVersion">Zimtzauber · 3.1.0</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
+  '<span class="buildVersion">Zimtzauber · 3.1.1</span><a class="githubLink" href="https://github.com/LeonTOfficial" target="_blank" rel="noopener noreferrer">LeonTOfficial auf GitHub ↗</a></div>';
  setClick('emptyStart',()=>startFree());
  setClick('chooseTemplates',()=>{choice=0;state=recipe(0);rebuild();home();guidedChooser()});
  if(resume){
@@ -613,7 +615,7 @@ function begin(e){
  canvas.setPointerCapture(e.pointerId);let [x,y]=coords(e);pointers.set(e.pointerId,[x,y]);
  if(pointers.size>1){
   if(builder.drag)builder.end(x,y,true);
-  if(drag?.type==='pipe'||drag?.type==='border'){state=JSON.parse(drag.before);studio.populate(state.parts);render()}
+  if(drag?.type==='pipe'||drag?.type==='border'){clearTimeout(drag.hold);drag.practice?.end(false);state=JSON.parse(drag.before);studio.populate(state.parts);render()}
   if(drag?.type==='glue'||drag?.type==='piece')record(drag.before);
   drag=null;touch={span:separation(),zoom:studio.zoom};return;
  }
@@ -639,6 +641,7 @@ function begin(e){
     if(edgeStyle==='auto'){p.pts=perimeter(studio.ds,p.s);drag.type='border'}
     else{drag.trace=true;p.pts=[nearestBorder(studio.ds,hit)]}
    }
+   if(drag.type==='pipe')drag.practice=icingStroke(x,y);
    sound(brush==='sprinkles'?'sprinkles':'cream',2*x/stage.clientWidth-1);state.parts.push(p);drag.i=state.parts.length-1;studio.update(p,drag.i);
   }else if(id>=0&&!state.parts[id].pts&&!e.altKey&&mode!=='build'){
    drag.type='piece';drag.before=snap();
@@ -695,6 +698,7 @@ function move(e){
    }
    if(d>.004&&(!g.sample||Math.hypot(x-g.sample.x,y-g.sample.y)>2.6)){
     g.sample={x,y};
+    g.practice?.move(x,y);
     g.snapped=null;
     sound(p.type==='sprinkles'?'sprinkles':'cream',2*x/stage.clientWidth-1);p.pts.push([num(a.x),num(a.y)]);studio.update(p,g.i);
     if(p.type==='pipe'&&!g.trace){
@@ -742,12 +746,17 @@ function end(e){
  const g=drag;drag=null;
  if(!g)return;
  if(e.type==='pointercancel'){
+  clearTimeout(g.hold);g.practice?.end(false);
   if(g.before){state=JSON.parse(g.before);rebuild();ui()}
   return
  }
  const free=document.body.classList.contains('focus');
  if(g.type==='glue'){fillGlueEnd(g,e);guidePos=null;record(g.before);drawGuide()}
- else if(g.type==='pipe'||g.type==='border'){clearTimeout(g.hold);record(g.before)}
+ else if(g.type==='pipe'||g.type==='border'){
+  clearTimeout(g.hold);
+  record(g.before);
+  g.practice?.end(true);
+ }
  else if(g.type==='piece'){if(g.moved)playDecoration(state.parts[g.id]);record(g.before);choosePlaced(g.id)}
  else if(!g.moved&&g.button===0&&!free){
   if(making()){
@@ -901,7 +910,7 @@ function setupFiles(){
   try{
    if(f.size>5500000)throw Error();
    let data=validate(await f.text()),prev=snap();
-   popup.close();builder.reset();defaultCandy();resume=null;state=data;mode=making()?'guide':state.cfg.blocks?'build':'deco';selected=-1;tool='select';rebuild();home();ui();record(prev);persist();notice('Haus geöffnet.');
+   tutorial(false);popup.close();builder.reset();defaultCandy();resume=null;state=data;mode=making()?'guide':state.cfg.blocks?'build':'deco';selected=-1;tool='select';rebuild();home();ui();record(prev);persist();notice('Haus geöffnet.');
   }catch{modal('Datei nicht erkannt','<p>Wähle die von Zimtzauber gespeicherte Projektdatei mit der Endung .zimt.json aus.</p>')}
  };
  setClick('help',()=>{

@@ -67,11 +67,46 @@ export function groupControls(panel,icon){
  toggle.onclick=()=>{change(!group.classList.contains('expanded'));panel.scrollTop=0};
 }
 
-let running=false,onFinish;
+let running=false,onFinish,iced=0;
 export function tutorial(active,finish){
  onFinish=finish;
+ iced=0;
  running=active;
  if(!active)clear();
+}
+function complete(){
+ const finish=onFinish;
+ tutorial(false);
+ finish?.();
+}
+function showIcing(value){
+ const bar=get('icingGoal');
+ if(!bar)return;
+ bar.value=value;
+ const tip=value>=1?'Jetzt loslassen!':'Male, bis der Balken voll ist.';
+ const label=bar.previousElementSibling;
+ if(label.textContent!==tip)label.textContent=tip;
+}
+// Only count movements which actually placed icing. An interrupted stroke
+// shows live progress but does not advance the lesson.
+export function icingStroke(x,y){
+ if(!running||!get('icingGoal'))return;
+ const stage=get('stage');
+ const goal=Math.min(175,Math.max(90,Math.min(stage.clientWidth,stage.clientHeight)*.3));
+ let pending=iced;
+ return {
+  move(px,py){
+   pending=Math.min(1,pending+Math.hypot(px-x,py-y)/goal);
+   x=px;y=py;
+   showIcing(pending);
+  },
+  end(commit){
+   if(!running||!get('icingGoal'))return;
+   if(commit)iced=pending;
+   if(iced>=1)complete();
+   else showIcing(iced);
+  }
+ };
 }
 function clear(){
  get('coach')?.remove();
@@ -89,7 +124,7 @@ export function coach(builder,mode,parts){
   else if(document.querySelector('[data-kind=lentil].active'))[n,tip]=[6,'Tippe auf den Lebkuchen.'];
   else [n,tip,target]=[6,'Wähle die Schokolinse.','[data-kind=lentil]'];
  }else if(mode==='ice'){
-  [n,tip,target]=[7,'Male auf dem Haus.','[data-edge=free]'];
+  [n,tip,target]=[7,'Male, bis der Balken voll ist.','[data-edge=free]'];
  }else if(!builder.bs.length){
   [n,tip,target]=builder.armed==='floor'?[1,'Tippe aufs Brett.']:[1,'Wähle den Boden.','[data-build=floor]'];
  }else if(wall&&(wall.glued||builder.glue==='off'||builder.bs.some(o=>o.joints?.some(j=>j.id===wall.id)))){
@@ -105,13 +140,13 @@ export function coach(builder,mode,parts){
  }else [n,tip,target]=[3,'Wähle die Wand.','[data-build=wall]'];
  const card=document.createElement('div');card.id='coach';card.dataset.step=n;card.setAttribute('role','status');
  card.innerHTML='<b>'+n+' / 7</b><div><strong>'+tip+'</strong></div><button id="tutorialDone" aria-label="'+(mode==='ice'?'Tutorial abschließen':'Tutorial schließen')+'">'+(mode==='ice'?'Fertig':'×')+'</button>';
- if((n===3&&!target)||(n===4&&builder.gluer.active)||mode==='ice'){
+ if(mode==='ice'){
+  card.querySelector('div').insertAdjacentHTML('beforeend','<progress id="icingGoal" aria-label="Zierguss im Tutorial" max="1" value="'+iced+'"></progress>');
+ }else if((n===3&&!target)||(n===4&&builder.gluer.active)){
   card.querySelector('div').insertAdjacentHTML('beforeend','<span aria-hidden="true" class="gesture"></span>');
  }
  get('stage').append(card);get('tutorialDone').onclick=()=>{
-  const finish=onFinish;
-  tutorial(false);
-  if(mode==='ice')finish?.();
+  if(mode==='ice')complete();else tutorial(false);
  };
  if(target){
   const node=document.querySelector(target);
