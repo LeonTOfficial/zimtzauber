@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/Anleitung.md">Spielanleitung</a>　·　<a href="docs/Anleitung.md#steuerung">Steuerung</a>　·　<a href="docs/Anleitung.md#einen-zimtgruß-verschicken">Zimtgruß verschicken</a>
+  <a href="docs/Anleitung.md">Spielanleitung</a>　·　<a href="docs/Anleitung.md#steuerung">Steuerung</a>
 </p>
 
 ## Vom Teig zum Häuschen
